@@ -11,6 +11,7 @@ struct PracticeView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(PremiumManager.self) private var premiumManager
+    @Query private var progressRecords: [UserProgressModel]
     var associatedLesson: LessonModel? = nil
 
     @State private var viewModel = PracticeViewModel()
@@ -19,6 +20,7 @@ struct PracticeView: View {
     @State private var showSaveAlert = false
     @State private var showEmptyCanvasAlert = false
     @State private var drawing = PKDrawing()
+    @State private var lastPracticeRecordedAt: Date?
 
     var body: some View {
         NavigationStack {
@@ -180,6 +182,17 @@ struct PracticeView: View {
             durationSeconds: duration
         )
         modelContext.insert(session)
+
+        // Credit only time not already counted by an earlier save in this session
+        let now = Date()
+        let countedFrom = max(viewModel.sessionStartTime, lastPracticeRecordedAt ?? .distantPast)
+        if let progress = progressRecords.first {
+            LessonService.shared.recordPractice(
+                progress: progress,
+                durationSeconds: Int(now.timeIntervalSince(countedFrom))
+            )
+        }
+        lastPracticeRecordedAt = now
         try? modelContext.save()
 
         AnalyticsService.shared.track(.drawingSessionSaved)
