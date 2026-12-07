@@ -47,7 +47,11 @@ struct AIFeedbackView: View {
                     ToolbarItem(placement: .navigationBarTrailing) {
                         Button("Analyze Again") {
                             self.feedback = nil
+                            if let image = capturedImage ?? drawingImage {
+                                Task { await analyzeDrawing(image: image) }
+                            }
                         }
+                        .disabled(isAnalyzing)
                     }
                 }
             }
@@ -81,13 +85,14 @@ struct AIFeedbackView: View {
 
             if isAnalyzing {
                 analyzingIndicator
-            } else if capturedImage == nil && drawingImage == nil {
+            } else if capturedImage != nil || drawingImage != nil {
+                if let error = errorMessage {
+                    Text(error)
+                        .font(.subheadline)
+                        .foregroundColor(.red)
+                        .multilineTextAlignment(.center)
+                }
                 analyzeButton
-            } else if let error = errorMessage {
-                Text(error)
-                    .font(.subheadline)
-                    .foregroundColor(.red)
-                    .multilineTextAlignment(.center)
             }
         }
     }
