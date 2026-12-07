@@ -18,6 +18,8 @@ struct PracticeView: View {
     @State private var showPaywall = false
     @State private var showSaveAlert = false
     @State private var drawing = PKDrawing()
+    @State private var shareImage: UIImage?
+    @State private var showShareSheet = false
 
     var body: some View {
         NavigationStack {
@@ -71,6 +73,11 @@ struct PracticeView: View {
         .sheet(isPresented: $showPaywall) {
             PaywallView()
                 .environment(premiumManager)
+        }
+        .sheet(isPresented: $showShareSheet) {
+            if let shareImage {
+                ActivityShareSheet(items: [shareImage, "Made with Sketchly"])
+            }
         }
         .alert("Save Drawing", isPresented: $showSaveAlert) {
             Button("Save") {
@@ -135,11 +142,16 @@ struct PracticeView: View {
             // Gallery share (premium)
             ToolbarButton(icon: "square.and.arrow.up", label: "Share") {
                 if premiumManager.isPremium {
-                    // Share action
+                    guard let image = exportDrawingAsImage() else { return }
+                    shareImage = image
+                    showShareSheet = true
+                    AnalyticsService.shared.track(.drawingShared)
                 } else {
                     showPaywall = true
                 }
             }
+            .disabled(drawing.strokes.isEmpty)
+            .opacity(drawing.strokes.isEmpty ? 0.4 : 1)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
@@ -172,6 +184,17 @@ struct PracticeView: View {
         HapticManager.notification(type: .success)
         ReviewManager.shared.recordSuccessfulAction()
     }
+}
+
+// MARK: - Share Sheet
+private struct ActivityShareSheet: UIViewControllerRepresentable {
+    let items: [Any]
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }
 
 // MARK: - Toolbar Button
