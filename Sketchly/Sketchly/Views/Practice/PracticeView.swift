@@ -23,7 +23,11 @@ struct PracticeView: View {
         NavigationStack {
             ZStack(alignment: .bottom) {
                 // Canvas
-                DrawingCanvasView(drawing: $drawing)
+                DrawingCanvasView(
+                    drawing: $drawing,
+                    canvas: viewModel.canvasView,
+                    toolPicker: viewModel.toolPicker
+                )
                     .ignoresSafeArea()
                     .onAppear {
                         viewModel.startSession()
