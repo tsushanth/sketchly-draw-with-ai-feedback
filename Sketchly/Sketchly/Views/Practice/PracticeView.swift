@@ -17,6 +17,7 @@ struct PracticeView: View {
     @State private var showAIFeedback = false
     @State private var showPaywall = false
     @State private var showSaveAlert = false
+    @State private var showEmptyCanvasAlert = false
     @State private var drawing = PKDrawing()
 
     var body: some View {
@@ -80,6 +81,11 @@ struct PracticeView: View {
         } message: {
             Text("Save this drawing to your practice sessions?")
         }
+        .alert("Nothing to Review Yet", isPresented: $showEmptyCanvasAlert) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Draw something on the canvas first, then tap AI Feedback.")
+        }
         .onAppear {
             AnalyticsService.shared.logScreenView(screenName: "Practice", screenClass: "PracticeView")
         }
@@ -100,8 +106,12 @@ struct PracticeView: View {
             // AI Feedback (premium)
             Button(action: {
                 if premiumManager.isPremium {
-                    showAIFeedback = true
-                    AnalyticsService.shared.track(.aiFeedbackRequested)
+                    if drawing.strokes.isEmpty {
+                        showEmptyCanvasAlert = true
+                    } else {
+                        showAIFeedback = true
+                        AnalyticsService.shared.track(.aiFeedbackRequested)
+                    }
                 } else {
                     showPaywall = true
                     AnalyticsService.shared.track(.paywallViewed(trigger: "ai_feedback"))
