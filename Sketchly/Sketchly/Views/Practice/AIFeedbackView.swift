@@ -366,6 +366,9 @@ struct AIFeedbackView: View {
             feedback = result
             AnalyticsService.shared.track(.aiFeedbackReceived)
             HapticManager.notification(type: .success)
+        } catch AIFeedbackError.emptyDrawing {
+            errorMessage = "Your canvas is empty. Draw something first, then ask for feedback."
+            HapticManager.notification(type: .warning)
         } catch {
             errorMessage = "Failed to analyze drawing. Please try again."
             HapticManager.notification(type: .error)
