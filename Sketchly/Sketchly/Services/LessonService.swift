@@ -78,8 +78,12 @@ final class LessonService {
         let daysDiff = calendar.dateComponents([.day], from: lastActive, to: today).day ?? 0
 
         if daysDiff == 0 {
-            // Already active today, no change
-            return
+            // Already active today; only start the streak on the first activity
+            guard progress.currentStreak == 0 else { return }
+            progress.currentStreak = 1
+            if progress.currentStreak > progress.longestStreak {
+                progress.longestStreak = progress.currentStreak
+            }
         } else if daysDiff == 1 {
             // Consecutive day
             progress.currentStreak += 1
@@ -93,6 +97,18 @@ final class LessonService {
 
         progress.lastActiveDate = Date()
         AnalyticsService.shared.track(.streakUpdated(days: progress.currentStreak))
+    }
+
+    // MARK: - Record Practice
+
+    /// Maximum practice time credited for a single save, to avoid inflating
+    /// totals when the canvas is left open.
+    static let maxPracticeSecondsPerSession = 3 * 60 * 60
+
+    func recordPractice(progress: UserProgressModel, durationSeconds: Int) {
+        let credited = min(max(durationSeconds, 0), Self.maxPracticeSecondsPerSession)
+        progress.totalDrawingTime += credited
+        updateStreak(progress: progress)
     }
 
     // MARK: - Mark Lesson Complete
