@@ -5,11 +5,13 @@
 
 import SwiftUI
 import SwiftData
+import PencilKit
 
 struct UserProgressView: View {
     @Environment(PremiumManager.self) private var premiumManager
     @Query private var progressRecords: [UserProgressModel]
     @Query private var lessons: [LessonModel]
+    @Query(sort: \DrawingSessionModel.createdAt, order: .reverse) private var drawingSessions: [DrawingSessionModel]
     @State private var viewModel = ProgressViewModel()
     @State private var showPaywall = false
     @State private var showTrackView = false
@@ -27,6 +29,9 @@ struct UserProgressView: View {
 
                     // Streak card
                     streakCard
+
+                    // Saved drawings
+                    myDrawingsSection
 
                     // Curriculum Tracks (premium)
                     curriculumSection
@@ -72,7 +77,7 @@ struct UserProgressView: View {
             )
 
             StatCard(
-                value: "\(lessons.filter { $0.isCompleted }.count)",
+                value: "\(drawingSessions.count)",
                 label: "Drawings Made",
                 icon: "pencil.tip.crop.circle.fill",
                 color: .blue
@@ -164,6 +169,35 @@ struct UserProgressView: View {
         .cornerRadius(16)
         .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 2)
         .padding(.horizontal)
+    }
+
+    // MARK: - My Drawings
+    private var myDrawingsSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeader(
+                title: "My Drawings",
+                icon: "photo.on.rectangle",
+                count: drawingSessions.count
+            )
+
+            if drawingSessions.isEmpty {
+                EmptyStateView(
+                    icon: "scribble",
+                    title: "No Saved Drawings",
+                    message: "Save a drawing in Practice to see it here"
+                )
+                .frame(height: 150)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(spacing: 12) {
+                        ForEach(drawingSessions) { session in
+                            DrawingThumbnailCard(session: session)
+                        }
+                    }
+                    .padding(.horizontal)
+                }
+            }
+        }
     }
 
     // MARK: - Curriculum Section
@@ -287,6 +321,42 @@ struct StatCard: View {
         .padding()
         .background(color.opacity(0.1))
         .cornerRadius(16)
+    }
+}
+
+// MARK: - Drawing Thumbnail Card
+struct DrawingThumbnailCard: View {
+    let session: DrawingSessionModel
+    @State private var thumbnail: UIImage?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ZStack {
+                Color.white
+                if let thumbnail {
+                    Image(uiImage: thumbnail)
+                        .resizable()
+                        .scaledToFit()
+                        .padding(6)
+                }
+            }
+            .frame(width: 120, height: 120)
+            .cornerRadius(12)
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(.systemGray4)))
+
+            Text(session.createdAt, style: .date)
+                .font(.caption2)
+                .foregroundColor(.secondary)
+        }
+        .task(id: session.id) {
+            thumbnail = Self.renderThumbnail(from: session.canvasData)
+        }
+    }
+
+    /// Renders a small preview image of saved PencilKit data, or nil if empty/invalid.
+    static func renderThumbnail(from data: Data, scale: CGFloat = 0.5) -> UIImage? {
+        guard let drawing = try? PKDrawing(data: data), !drawing.bounds.isEmpty else { return nil }
+        return drawing.image(from: drawing.bounds.insetBy(dx: -10, dy: -10), scale: scale)
     }
 }
 
