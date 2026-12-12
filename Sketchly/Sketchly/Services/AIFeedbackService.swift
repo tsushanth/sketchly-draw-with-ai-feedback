@@ -8,6 +8,12 @@
 import Foundation
 import UIKit
 
+// MARK: - AI Feedback Error
+
+enum AIFeedbackError: Error {
+    case emptyDrawing
+}
+
 // MARK: - AI Feedback Service
 
 @MainActor
@@ -19,6 +25,10 @@ final class AIFeedbackService {
     // MARK: - Analyze Drawing
 
     func analyzeDrawing(image: UIImage) async throws -> AIDrawingFeedback {
+        guard image.size.width > 0, image.size.height > 0 else {
+            throw AIFeedbackError.emptyDrawing
+        }
+
         // Simulate network delay for AI processing
         try await Task.sleep(nanoseconds: 2_500_000_000) // 2.5 seconds
 

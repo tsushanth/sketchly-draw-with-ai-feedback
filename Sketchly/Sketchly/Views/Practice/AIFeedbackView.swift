@@ -47,7 +47,11 @@ struct AIFeedbackView: View {
                     ToolbarItem(placement: .navigationBarTrailing) {
                         Button("Analyze Again") {
                             self.feedback = nil
+                            if let image = capturedImage ?? drawingImage {
+                                Task { await analyzeDrawing(image: image) }
+                            }
                         }
+                        .disabled(isAnalyzing)
                     }
                 }
             }
@@ -81,13 +85,14 @@ struct AIFeedbackView: View {
 
             if isAnalyzing {
                 analyzingIndicator
-            } else if capturedImage == nil && drawingImage == nil {
+            } else if capturedImage != nil || drawingImage != nil {
+                if let error = errorMessage {
+                    Text(error)
+                        .font(.subheadline)
+                        .foregroundColor(.red)
+                        .multilineTextAlignment(.center)
+                }
                 analyzeButton
-            } else if let error = errorMessage {
-                Text(error)
-                    .font(.subheadline)
-                    .foregroundColor(.red)
-                    .multilineTextAlignment(.center)
             }
         }
     }
@@ -366,6 +371,9 @@ struct AIFeedbackView: View {
             feedback = result
             AnalyticsService.shared.track(.aiFeedbackReceived)
             HapticManager.notification(type: .success)
+        } catch AIFeedbackError.emptyDrawing {
+            errorMessage = "Your canvas is empty. Draw something first, then ask for feedback."
+            HapticManager.notification(type: .warning)
         } catch {
             errorMessage = "Failed to analyze drawing. Please try again."
             HapticManager.notification(type: .error)

@@ -8,10 +8,13 @@ import PencilKit
 
 struct DrawingCanvasView: UIViewRepresentable {
     @Binding var drawing: PKDrawing
+    /// Canvas and tool picker are owned by the caller (e.g. the view model) so that
+    /// undo/redo act on the visible canvas and the tool picker is kept alive.
+    let canvas: PKCanvasView
+    let toolPicker: PKToolPicker
     var isOpaque: Bool = true
 
     func makeUIView(context: Context) -> PKCanvasView {
-        let canvas = PKCanvasView()
         canvas.drawing = drawing
         canvas.backgroundColor = isOpaque ? .white : .clear
         canvas.isOpaque = isOpaque
@@ -19,7 +22,6 @@ struct DrawingCanvasView: UIViewRepresentable {
         canvas.delegate = context.coordinator
 
         // Configure tool picker
-        let toolPicker = PKToolPicker()
         toolPicker.setVisible(true, forFirstResponder: canvas)
         toolPicker.addObserver(canvas)
         canvas.becomeFirstResponder()
