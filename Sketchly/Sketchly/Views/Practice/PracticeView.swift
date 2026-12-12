@@ -18,8 +18,7 @@ struct PracticeView: View {
     @State private var showPaywall = false
     @State private var showSaveAlert = false
     @State private var drawing = PKDrawing()
-    @State private var shareImage: UIImage?
-    @State private var showShareSheet = false
+    @State private var shareItem: ShareImageItem?
 
     var body: some View {
         NavigationStack {
@@ -74,10 +73,8 @@ struct PracticeView: View {
             PaywallView()
                 .environment(premiumManager)
         }
-        .sheet(isPresented: $showShareSheet) {
-            if let shareImage {
-                ActivityShareSheet(items: [shareImage, "Made with Sketchly"])
-            }
+        .sheet(item: $shareItem) { item in
+            ActivityShareSheet(items: [item.image, "Made with Sketchly"])
         }
         .alert("Save Drawing", isPresented: $showSaveAlert) {
             Button("Save") {
@@ -143,8 +140,7 @@ struct PracticeView: View {
             ToolbarButton(icon: "square.and.arrow.up", label: "Share") {
                 if premiumManager.isPremium {
                     guard let image = exportDrawingAsImage() else { return }
-                    shareImage = image
-                    showShareSheet = true
+                    shareItem = ShareImageItem(image: image)
                     AnalyticsService.shared.track(.drawingShared)
                 } else {
                     showPaywall = true
@@ -187,6 +183,11 @@ struct PracticeView: View {
 }
 
 // MARK: - Share Sheet
+private struct ShareImageItem: Identifiable {
+    let id = UUID()
+    let image: UIImage
+}
+
 private struct ActivityShareSheet: UIViewControllerRepresentable {
     let items: [Any]
 
