@@ -19,6 +19,7 @@ enum AnalyticsEvent {
     case lessonCompleted(lessonId: String, duration: Int)
     case drawingSessionStarted
     case drawingSessionSaved
+    case drawingShared
     case aiFeedbackRequested
     case aiFeedbackReceived
 
@@ -49,6 +50,7 @@ enum AnalyticsEvent {
         case .lessonCompleted: return "lesson_completed"
         case .drawingSessionStarted: return "drawing_session_started"
         case .drawingSessionSaved: return "drawing_session_saved"
+        case .drawingShared: return "drawing_shared"
         case .aiFeedbackRequested: return "ai_feedback_requested"
         case .aiFeedbackReceived: return "ai_feedback_received"
         case .paywallViewed: return "paywall_viewed"
