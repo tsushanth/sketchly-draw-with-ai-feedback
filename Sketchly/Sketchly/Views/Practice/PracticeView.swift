@@ -24,6 +24,7 @@ struct PracticeView: View {
     @State private var lastSavedDrawing: PKDrawing?
     @State private var showCloseConfirmation = false
     @State private var showClearConfirmation = false
+    @State private var showSaveErrorAlert = false
 
     /// True when the canvas has strokes that differ from the last saved drawing.
     private var hasUnsavedStrokes: Bool {
@@ -86,8 +87,10 @@ struct PracticeView: View {
             .confirmationDialog("Unsaved Drawing", isPresented: $showCloseConfirmation, titleVisibility: .visible) {
                 Button("Save and Close") {
                     Task {
-                        await saveDrawing()
-                        dismiss()
+                        // Keep the sheet open if the save failed so the strokes aren't lost.
+                        if await saveDrawing() {
+                            dismiss()
+                        }
                     }
                 }
                 Button("Discard", role: .destructive) {
@@ -98,6 +101,8 @@ struct PracticeView: View {
                 Text("You have strokes that haven't been saved.")
             }
         }
+        // Block swipe-to-dismiss of the lesson sheet so unsaved strokes go through the Close confirmation.
+        .interactiveDismissDisabled(hasUnsavedStrokes)
         .sheet(isPresented: $showAIFeedback) {
             if let image = exportDrawingAsImage() {
                 AIFeedbackView(drawingImage: image)
@@ -120,6 +125,11 @@ struct PracticeView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text("Draw something on the canvas first, then tap AI Feedback.")
+        }
+        .alert("Couldn't Save Drawing", isPresented: $showSaveErrorAlert) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Your drawing is still on the canvas. Please try saving again.")
         }
         .onAppear {
             AnalyticsService.shared.logScreenView(screenName: "Practice", screenClass: "PracticeView")
@@ -211,7 +221,9 @@ struct PracticeView: View {
         return drawing.image(from: bounds, scale: UIScreen.main.scale)
     }
 
-    private func saveDrawing() async {
+    /// Saves the current drawing. Returns `true` only if the model context saved successfully.
+    @discardableResult
+    private func saveDrawing() async -> Bool {
         let drawingData = drawing.dataRepresentation()
         let duration = Int(Date().timeIntervalSince(viewModel.sessionStartTime))
 
@@ -231,13 +243,21 @@ struct PracticeView: View {
                 durationSeconds: Int(now.timeIntervalSince(countedFrom))
             )
         }
+        do {
+            try modelContext.save()
+        } catch {
+            // Drop the unsaved session/progress changes so a retry doesn't double-insert.
+            modelContext.rollback()
+            showSaveErrorAlert = true
+            return false
+        }
         lastPracticeRecordedAt = now
         lastSavedDrawing = drawing
-        try? modelContext.save()
 
         AnalyticsService.shared.track(.drawingSessionSaved)
         HapticManager.notification(type: .success)
         ReviewManager.shared.recordSuccessfulAction()
+        return true
     }
 }
 
