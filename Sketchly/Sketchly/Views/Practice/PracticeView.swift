@@ -226,9 +226,12 @@ struct PracticeView: View {
         savedToastCount += 1
         let toastId = savedToastCount
         withAnimation { showSavedToast = true }
-        try? await Task.sleep(nanoseconds: 1_500_000_000)
-        if toastId == savedToastCount {
-            withAnimation { showSavedToast = false }
+        // Hide the toast in a separate task so the save returns immediately.
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            if toastId == savedToastCount {
+                withAnimation { showSavedToast = false }
+            }
         }
     }
 }
