@@ -21,6 +21,14 @@ struct PracticeView: View {
     @State private var showEmptyCanvasAlert = false
     @State private var drawing = PKDrawing()
     @State private var lastPracticeRecordedAt: Date?
+    @State private var lastSavedDrawing: PKDrawing?
+    @State private var showCloseConfirmation = false
+    @State private var showClearConfirmation = false
+
+    /// True when the canvas has strokes that differ from the last saved drawing.
+    private var hasUnsavedStrokes: Bool {
+        !drawing.strokes.isEmpty && drawing != lastSavedDrawing
+    }
 
     var body: some View {
         NavigationStack {
@@ -42,9 +50,16 @@ struct PracticeView: View {
             .navigationTitle(associatedLesson?.title ?? "Practice Canvas")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Close") {
-                        dismiss()
+                // Only the lesson sheet is presented modally; in the Practice tab dismiss() is a no-op.
+                if associatedLesson != nil {
+                    ToolbarItem(placement: .navigationBarLeading) {
+                        Button("Close") {
+                            if hasUnsavedStrokes {
+                                showCloseConfirmation = true
+                            } else {
+                                dismiss()
+                            }
+                        }
                     }
                 }
 
@@ -67,6 +82,20 @@ struct PracticeView: View {
                         Image(systemName: "square.and.arrow.down")
                     }
                 }
+            }
+            .confirmationDialog("Unsaved Drawing", isPresented: $showCloseConfirmation, titleVisibility: .visible) {
+                Button("Save and Close") {
+                    Task {
+                        await saveDrawing()
+                        dismiss()
+                    }
+                }
+                Button("Discard", role: .destructive) {
+                    dismiss()
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("You have strokes that haven't been saved.")
             }
         }
         .sheet(isPresented: $showAIFeedback) {
@@ -102,9 +131,19 @@ struct PracticeView: View {
         HStack(spacing: 20) {
             // Clear
             ToolbarButton(icon: "trash", label: "Clear") {
-                viewModel.currentDrawing = PKDrawing()
-                drawing = PKDrawing()
-                HapticManager.impact(style: .medium)
+                if !drawing.strokes.isEmpty {
+                    showClearConfirmation = true
+                }
+            }
+            .confirmationDialog("Clear Canvas?", isPresented: $showClearConfirmation, titleVisibility: .visible) {
+                Button("Clear", role: .destructive) {
+                    // Clear through the canvas so the binding updates via the delegate.
+                    viewModel.clearCanvas()
+                    drawing = PKDrawing()
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("This removes everything you've drawn.")
             }
 
             Spacer()
@@ -193,6 +232,7 @@ struct PracticeView: View {
             )
         }
         lastPracticeRecordedAt = now
+        lastSavedDrawing = drawing
         try? modelContext.save()
 
         AnalyticsService.shared.track(.drawingSessionSaved)
