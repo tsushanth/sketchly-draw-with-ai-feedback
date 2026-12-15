@@ -164,14 +164,20 @@ struct AIFeedbackView: View {
                     LinearGradient(colors: [.orange, .pink], startPoint: .leading, endPoint: .trailing)
                 )
 
-            Text("AI is analyzing your drawing...")
-                .font(.subheadline)
-                .foregroundColor(.secondary)
+            if AIFeedbackService.isUsingSampleFeedback {
+                Text("Preparing your feedback...")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+            } else {
+                Text("AI is analyzing your drawing...")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
 
-            Text("Checking proportions, shading, and line weight")
-                .font(.caption)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
+                Text("Checking proportions, shading, and line weight")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .multilineTextAlignment(.center)
+            }
         }
         .padding(24)
     }
@@ -179,6 +185,16 @@ struct AIFeedbackView: View {
     // MARK: - Feedback Result View
     private func feedbackResultView(feedback: AIDrawingFeedback) -> some View {
         VStack(spacing: 20) {
+            if AIFeedbackService.isUsingSampleFeedback {
+                Label("This is sample guidance, not an analysis of this drawing.", systemImage: "info.circle")
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+                    .background(Color(.tertiarySystemBackground))
+                    .cornerRadius(10)
+            }
+
             // Overall Score
             overallScoreCard(score: feedback.overallScore)
 
