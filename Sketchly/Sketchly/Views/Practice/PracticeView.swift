@@ -21,6 +21,9 @@ struct PracticeView: View {
     @State private var showEmptyCanvasAlert = false
     @State private var drawing = PKDrawing()
     @State private var lastPracticeRecordedAt: Date?
+    @State private var savedSession: DrawingSessionModel?
+    @State private var showSavedToast = false
+    @State private var savedToastCount = 0
 
     var body: some View {
         NavigationStack {
@@ -38,6 +41,18 @@ struct PracticeView: View {
 
                 // Bottom toolbar
                 bottomToolbar
+            }
+            .overlay(alignment: .top) {
+                if showSavedToast {
+                    Label("Saved", systemImage: "checkmark.circle.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        .background(.regularMaterial, in: Capsule())
+                        .padding(.top, 8)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .allowsHitTesting(false)
+                }
             }
             .navigationTitle(associatedLesson?.title ?? "Practice Canvas")
             .navigationBarTitleDisplayMode(.inline)
@@ -104,6 +119,7 @@ struct PracticeView: View {
             ToolbarButton(icon: "trash", label: "Clear") {
                 viewModel.currentDrawing = PKDrawing()
                 drawing = PKDrawing()
+                savedSession = nil
                 HapticManager.impact(style: .medium)
             }
 
@@ -176,12 +192,20 @@ struct PracticeView: View {
         let drawingData = drawing.dataRepresentation()
         let duration = Int(Date().timeIntervalSince(viewModel.sessionStartTime))
 
-        let session = DrawingSessionModel(
-            lessonId: associatedLesson?.id,
-            canvasData: drawingData,
-            durationSeconds: duration
-        )
-        modelContext.insert(session)
+        // Repeat saves in one canvas session update the same record; fall back
+        // to inserting a new one if the stored reference went stale.
+        if let session = savedSession, session.modelContext != nil, !session.isDeleted {
+            session.canvasData = drawingData
+            session.durationSeconds = duration
+        } else {
+            let session = DrawingSessionModel(
+                lessonId: associatedLesson?.id,
+                canvasData: drawingData,
+                durationSeconds: duration
+            )
+            modelContext.insert(session)
+            savedSession = session
+        }
 
         // Credit only time not already counted by an earlier save in this session
         let now = Date()
@@ -198,6 +222,14 @@ struct PracticeView: View {
         AnalyticsService.shared.track(.drawingSessionSaved)
         HapticManager.notification(type: .success)
         ReviewManager.shared.recordSuccessfulAction()
+
+        savedToastCount += 1
+        let toastId = savedToastCount
+        withAnimation { showSavedToast = true }
+        try? await Task.sleep(nanoseconds: 1_500_000_000)
+        if toastId == savedToastCount {
+            withAnimation { showSavedToast = false }
+        }
     }
 }
 
