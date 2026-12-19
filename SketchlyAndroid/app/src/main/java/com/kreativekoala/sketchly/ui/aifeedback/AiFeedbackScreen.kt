@@ -20,11 +20,17 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.kreativekoala.sketchly.EnjoyPrompt
 import com.kreativekoala.sketchly.billing.FeedbackAllowance
 import com.kreativekoala.sketchly.data.remote.AIDrawingFeedbackDto
 
@@ -42,6 +48,25 @@ fun AiFeedbackScreen(
     viewModel: AiFeedbackViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
+
+    // "Enjoying Sketchly?": feedback on a drawing is the success moment. Recorded once per drawing shown here (not again
+    // after a rotation); the question may follow once the feedback has been on screen for a moment.
+    val loaded = state is AiFeedbackUiState.Loaded
+    var recordedFor by rememberSaveable { mutableStateOf(-1L) }
+    val context = LocalContext.current
+    LaunchedEffect(loaded) {
+        if (!loaded) return@LaunchedEffect
+        if (recordedFor != drawingId) {
+            recordedFor = drawingId
+            EnjoyPrompt.recordFeedbackShown(context)
+        }
+        kotlinx.coroutines.delay(EnjoyPrompt.FEEDBACK_READ_DELAY_MS)
+        if (viewModel.uiState.value is AiFeedbackUiState.Loaded) {
+            (context as? android.app.Activity)?.let {
+                EnjoyPrompt.maybeShow(it, EnjoyPrompt.PLACEMENT_AFTER_FEEDBACK)
+            }
+        }
+    }
 
     Scaffold(
         topBar = { TopAppBar(title = { Text("Feedback") }) }

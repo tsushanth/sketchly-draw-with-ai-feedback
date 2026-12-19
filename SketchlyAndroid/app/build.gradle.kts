@@ -14,8 +14,8 @@ android {
         applicationId = "com.kreativekoala.sketchly"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.0"
+        versionCode = 5
+        versionName = "1.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -63,6 +63,7 @@ dependencies {
     // Core
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation(project(":whatsnew"))
+    implementation(project(":enjoy"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
