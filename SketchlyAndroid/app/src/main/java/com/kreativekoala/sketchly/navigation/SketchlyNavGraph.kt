@@ -10,15 +10,15 @@ import androidx.navigation.navArgument
 import com.kreativekoala.sketchly.ui.aifeedback.AiFeedbackScreen
 import com.kreativekoala.sketchly.ui.canvas.CanvasScreen
 import com.kreativekoala.sketchly.ui.gallery.GalleryScreen
+import com.kreativekoala.sketchly.ui.paywall.PaywallScreen
 
 /**
  * Root nav graph. Screen set mirrors the iOS app's core loop (Gallery of past drawings ->
  * Practice/Canvas -> AI Feedback) — see Sketchly/Views/Gallery/GalleryView.swift,
  * Views/Practice/{PracticeView,DrawingCanvasView,AIFeedbackView}.swift.
  *
- * The Paywall screen (ui/paywall/PaywallScreen.kt, Screen.Paywall) is intentionally NOT wired
- * into this graph — billing is skipped for initial launch, so AI feedback and everything else
- * is free. The screen file is left in place, unused, for when billing is reintroduced.
+ * The Paywall opens only from the daily feedback limit or the gallery's Premium button.
+ * Drawing, saving and the gallery are always free.
  *
  * The iOS app also has a large lesson/curriculum/pixel-art surface (Views/Lessons,
  * Views/PixelArt, Views/Progress) that is NOT ported here — this scaffold covers the drawing +
@@ -30,6 +30,7 @@ fun SketchlyNavGraph(navController: NavHostController = rememberNavController())
         composable(Screen.Gallery.route) {
             GalleryScreen(
                 onNewDrawing = { navController.navigate(Screen.Canvas.createRoute()) },
+                onOpenPaywall = { navController.navigate(Screen.Paywall.createRoute("gallery")) },
                 onDrawingClick = { drawingId ->
                     navController.navigate(Screen.Canvas.createRoute(drawingId))
                 }
@@ -53,7 +54,17 @@ fun SketchlyNavGraph(navController: NavHostController = rememberNavController())
             val drawingId = backStackEntry.arguments?.getLong("drawingId") ?: return@composable
             AiFeedbackScreen(
                 drawingId = drawingId,
-                onDone = { navController.popBackStack() }
+                onDone = { navController.popBackStack() },
+                onOpenPaywall = { navController.navigate(Screen.Paywall.createRoute("feedback_limit")) }
+            )
+        }
+        composable(
+            route = Screen.Paywall.route,
+            arguments = listOf(navArgument("placement") { type = NavType.StringType })
+        ) { backStackEntry ->
+            PaywallScreen(
+                placement = backStackEntry.arguments?.getString("placement") ?: "unknown",
+                onDismiss = { navController.popBackStack() }
             )
         }
     }

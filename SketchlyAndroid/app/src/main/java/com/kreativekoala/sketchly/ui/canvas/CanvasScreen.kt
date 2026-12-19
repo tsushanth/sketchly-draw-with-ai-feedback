@@ -170,7 +170,7 @@ private fun BottomToolbar(
         }
 
         IconButton(onClick = onAiFeedback) {
-            Icon(Icons.Filled.AutoAwesome, contentDescription = "AI Feedback")
+            Icon(Icons.Filled.AutoAwesome, contentDescription = "Get feedback")
         }
     }
 }

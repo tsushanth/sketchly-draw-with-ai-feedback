@@ -1,53 +1,61 @@
 package com.kreativekoala.sketchly.ui.paywall
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.widget.Toast
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import com.android.billingclient.api.ProductDetails
 import com.kreativekoala.paywallkit.models.PaywallFeature
 import com.kreativekoala.paywallkit.models.PaywallProduct
 import com.kreativekoala.paywallkit.models.PaywallTheme
 import com.kreativekoala.paywallkit.view.PaywallView
+import com.kreativekoala.sketchly.billing.BillingManager
+import com.kreativekoala.sketchly.billing.FeedbackAllowance
+import com.kreativekoala.sketchly.billing.ProductIds
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+
+@HiltViewModel
+class PaywallViewModel @Inject constructor(val billing: BillingManager) : ViewModel()
 
 /**
- * Subscription paywall, reusing the shared PaywallKit-Android module (see
- * ~/Documents/GitHub/PaywallKit-Android/) rather than building new paywall UI
- * — matches the RiddleVerse/ScribeAI/etc. usage pattern.
- *
- * Mirrors the iOS PaywallView.swift gating (AI feedback + gallery share are
- * premium-only — see Views/Practice/PracticeView.swift).
- *
- * TODO(billing): NOT wired to RevenueCat or Play Billing yet, per task scope.
- * [products] below are placeholders standing in for real store products;
- * [onPurchase]/[onRestore] are no-ops. Before shipping:
- *   1. Register a RevenueCat project for Sketchly Android (see MEMORY.md
- *      "RevenueCat Project IDs" for the pattern used by sibling apps) and
- *      wire real product ids matching the iOS SKUs:
- *      com.kreativekoala.sketchly.subscription.{weekly,monthly,yearly,lifetime}
- *      (see SketchlyApp.swift `productIds`).
- *   2. Replace the placeholder `products` list with real Play Billing /
- *      RevenueCat offerings.
+ * Sketchly Premium paywall (shared PaywallKit UI, Google Play Billing).
+ * Shown only from the daily feedback limit or the gallery's Premium button,
+ * never before first use. Monthly and yearly plans; no weekly plan.
  */
 @Composable
 fun PaywallScreen(
     placement: String,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    viewModel: PaywallViewModel = hiltViewModel(),
 ) {
+    val billing = viewModel.billing
+    val context = LocalContext.current
+    val loaded by billing.products.collectAsState()
+    val premium by billing.isPremium.collectAsState()
+    val message by billing.message.collectAsState()
+
+    LaunchedEffect(premium) { if (premium) onDismiss() }
+    LaunchedEffect(message) {
+        message?.let {
+            Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+            billing.clearMessage()
+        }
+    }
+
     val products = listOf(
-        PaywallProduct(
-            id = "com.kreativekoala.sketchly.subscription.weekly",
-            localizedPrice = "$4.99",
-            price = 4.99,
-            currencyCode = "USD",
-            trialDays = 3,
-            period = PaywallProduct.Period.WEEKLY
-        ),
-        PaywallProduct(
-            id = "com.kreativekoala.sketchly.subscription.yearly",
-            localizedPrice = "$39.99",
-            price = 39.99,
-            currencyCode = "USD",
-            trialDays = null,
-            period = PaywallProduct.Period.YEARLY
-        )
+        loaded.firstOrNull { it.productId == ProductIds.YEARLY }?.toPaywallProduct(PaywallProduct.Period.YEARLY)
+            ?: PaywallProduct(ProductIds.YEARLY, "$24.99", 24.99, "USD", null, PaywallProduct.Period.YEARLY),
+        loaded.firstOrNull { it.productId == ProductIds.MONTHLY }?.toPaywallProduct(PaywallProduct.Period.MONTHLY)
+            ?: PaywallProduct(ProductIds.MONTHLY, "$3.99", 3.99, "USD", null, PaywallProduct.Period.MONTHLY),
     )
 
     PaywallView(
@@ -55,18 +63,44 @@ fun PaywallScreen(
         placement = placement,
         appName = "Sketchly",
         features = listOf(
-            PaywallFeature("🧠", "AI Drawing Feedback", "Get expert critique on every drawing"),
-            PaywallFeature("📚", "All Lessons", "Unlock the full lesson library"),
-            PaywallFeature("🖼️", "Share to Gallery", "Post your art to the community"),
-            PaywallFeature("✨", "No Limits", "Unlimited practice sessions")
+            PaywallFeature("✏️", "Feedback on every drawing", "No daily limit (free: ${FeedbackAllowance.FREE_DRAWINGS_PER_DAY} drawings a day)"),
+            PaywallFeature("📊", "Four scores each time", "Proportions, shading, line weight and composition"),
+            PaywallFeature("🔒", "Stays on your phone", "Feedback runs on-device; drawings are never uploaded"),
+            PaywallFeature("🎨", "Drawing stays free", "Canvas, saving and gallery are free for everyone"),
         ),
         products = products,
         theme = PaywallTheme(accent = Color(0xFFFF7A00), accent2 = Color(0xFFEC4899)),
         showWinback = false,
         isDismissible = true,
-        onPurchase = { /* TODO(billing): wire RevenueCat/Play Billing purchase flow */ },
-        onRestore = { /* TODO(billing): wire RevenueCat restore */ },
-        onRedeemCode = { /* TODO(billing): wire Play promo code redemption */ },
-        onDismiss = onDismiss
+        onPurchase = { id -> context.findActivity()?.let { billing.purchase(it, id) } },
+        onRestore = { billing.restore() },
+        onRedeemCode = null,
+        onDismiss = onDismiss,
     )
+}
+
+private fun ProductDetails.toPaywallProduct(period: PaywallProduct.Period): PaywallProduct? {
+    val offer = subscriptionOfferDetails?.firstOrNull() ?: return null
+    val phases = offer.pricingPhases.pricingPhaseList
+    val base = phases.lastOrNull() ?: return null
+    val trialDays = phases.firstOrNull { it.priceAmountMicros == 0L }?.billingPeriod?.let(::isoPeriodDays)
+    return PaywallProduct(
+        id = productId,
+        localizedPrice = base.formattedPrice,
+        price = base.priceAmountMicros / 1_000_000.0,
+        currencyCode = base.priceCurrencyCode,
+        trialDays = trialDays,
+        period = period,
+    )
+}
+
+private fun isoPeriodDays(p: String): Int? = runCatching { java.time.Period.parse(p).let { it.days + it.months * 30 + it.years * 365 } }.getOrNull()
+
+private fun Context.findActivity(): Activity? {
+    var c: Context? = this
+    while (c is ContextWrapper) {
+        if (c is Activity) return c
+        c = c.baseContext
+    }
+    return null
 }

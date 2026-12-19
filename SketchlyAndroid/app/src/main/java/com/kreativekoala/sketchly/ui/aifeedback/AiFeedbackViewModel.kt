@@ -4,6 +4,8 @@ import android.graphics.BitmapFactory
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kreativekoala.sketchly.billing.BillingManager
+import com.kreativekoala.sketchly.billing.FeedbackAllowance
 import com.kreativekoala.sketchly.data.AiFeedbackRepository
 import com.kreativekoala.sketchly.data.local.DrawingSessionDao
 import com.kreativekoala.sketchly.data.remote.AIDrawingFeedbackDto
@@ -18,6 +20,8 @@ sealed interface AiFeedbackUiState {
     data object Loading : AiFeedbackUiState
     data class Loaded(val feedback: AIDrawingFeedbackDto) : AiFeedbackUiState
     data class Error(val message: String) : AiFeedbackUiState
+    /** Free daily feedback used up; Premium lifts the limit. */
+    data object LimitReached : AiFeedbackUiState
 }
 
 /**
@@ -32,6 +36,8 @@ sealed interface AiFeedbackUiState {
 class AiFeedbackViewModel @Inject constructor(
     private val dao: DrawingSessionDao,
     private val repository: AiFeedbackRepository,
+    private val allowance: FeedbackAllowance,
+    billing: BillingManager,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -42,10 +48,20 @@ class AiFeedbackViewModel @Inject constructor(
 
     init {
         requestFeedback()
+        // Buying Premium from the limit screen should unlock this drawing straight away.
+        viewModelScope.launch {
+            billing.isPremium.collect { premium ->
+                if (premium && _uiState.value is AiFeedbackUiState.LimitReached) requestFeedback()
+            }
+        }
     }
 
     fun requestFeedback() {
         viewModelScope.launch {
+            if (!allowance.canAnalyze(drawingId)) {
+                _uiState.value = AiFeedbackUiState.LimitReached
+                return@launch
+            }
             _uiState.value = AiFeedbackUiState.Loading
             val session = dao.getById(drawingId)
             if (session == null) {
@@ -59,9 +75,10 @@ class AiFeedbackViewModel @Inject constructor(
             }
             try {
                 val feedback = repository.analyzeDrawing(bitmap)
+                allowance.recordUse(drawingId)
                 _uiState.value = AiFeedbackUiState.Loaded(feedback)
             } catch (e: Exception) {
-                _uiState.value = AiFeedbackUiState.Error(e.message ?: "AI feedback failed.")
+                _uiState.value = AiFeedbackUiState.Error(e.message ?: "Feedback failed.")
             }
         }
     }

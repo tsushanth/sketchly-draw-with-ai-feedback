@@ -17,12 +17,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Brush
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -47,14 +49,26 @@ import com.kreativekoala.sketchly.data.local.DrawingSessionEntity
 @Composable
 fun GalleryScreen(
     onNewDrawing: () -> Unit,
+    onOpenPaywall: () -> Unit,
     onDrawingClick: (Long) -> Unit,
     viewModel: GalleryViewModel = hiltViewModel()
 ) {
     val sessions by viewModel.sessions.collectAsState()
+    val premium by viewModel.isPremium.collectAsState()
 
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text("Sketchly") })
+            TopAppBar(
+                title = { Text(if (premium) "Sketchly Premium" else "Sketchly") },
+                actions = {
+                    if (!premium) {
+                        TextButton(onClick = onOpenPaywall) {
+                            Icon(Icons.Filled.Star, contentDescription = null)
+                            Text("Premium", modifier = Modifier.padding(start = 4.dp))
+                        }
+                    }
+                }
+            )
         },
         floatingActionButton = {
             FloatingActionButton(onClick = onNewDrawing) {

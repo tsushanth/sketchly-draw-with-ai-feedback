@@ -16,6 +16,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -24,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.kreativekoala.sketchly.billing.FeedbackAllowance
 import com.kreativekoala.sketchly.data.remote.AIDrawingFeedbackDto
 
 /**
@@ -36,18 +38,20 @@ import com.kreativekoala.sketchly.data.remote.AIDrawingFeedbackDto
 fun AiFeedbackScreen(
     drawingId: Long,
     onDone: () -> Unit,
+    onOpenPaywall: () -> Unit,
     viewModel: AiFeedbackViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("AI Feedback") }) }
+        topBar = { TopAppBar(title = { Text("Feedback") }) }
     ) { padding ->
         Box(modifier = Modifier.padding(padding).fillMaxSize()) {
             when (val s = state) {
                 is AiFeedbackUiState.Loading -> LoadingState()
                 is AiFeedbackUiState.Error -> ErrorState(s.message, onRetry = { viewModel.requestFeedback() })
                 is AiFeedbackUiState.Loaded -> FeedbackContent(s.feedback, onDone)
+                is AiFeedbackUiState.LimitReached -> LimitReachedState(onOpenPaywall, onDone)
             }
         }
     }
@@ -75,6 +79,30 @@ private fun ErrorState(message: String, onRetry: () -> Unit) {
         Text(message, style = MaterialTheme.typography.bodyLarge)
         Button(onClick = onRetry, modifier = Modifier.padding(top = 16.dp)) {
             Text("Retry")
+        }
+    }
+}
+
+@Composable
+private fun LimitReachedState(onOpenPaywall: () -> Unit, onDone: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text("That's today's free feedback", style = MaterialTheme.typography.titleLarge)
+        Text(
+            "You've had feedback on ${FeedbackAllowance.FREE_DRAWINGS_PER_DAY} drawings today. " +
+                "Drawing and saving stay free and unlimited, and your free feedback resets tomorrow. " +
+                "Premium gives you feedback on every drawing.",
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(top = 12.dp)
+        )
+        Button(onClick = onOpenPaywall, modifier = Modifier.fillMaxWidth().padding(top = 24.dp)) {
+            Text("See Premium")
+        }
+        TextButton(onClick = onDone, modifier = Modifier.padding(top = 8.dp)) {
+            Text("Maybe tomorrow")
         }
     }
 }
