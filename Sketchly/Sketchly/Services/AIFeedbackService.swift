@@ -20,6 +20,10 @@ enum AIFeedbackError: Error {
 final class AIFeedbackService {
     static let shared = AIFeedbackService()
 
+    /// True while feedback comes from canned sample sets instead of real image analysis.
+    /// Set to false once real drawing analysis ships.
+    static let isUsingSampleFeedback = true
+
     private init() {}
 
     // MARK: - Analyze Drawing
@@ -32,13 +36,25 @@ final class AIFeedbackService {
         // Simulate network delay for AI processing
         try await Task.sleep(nanoseconds: 2_500_000_000) // 2.5 seconds
 
-        // Return mock feedback based on drawing analysis
-        return generateMockFeedback()
+        // Return sample feedback chosen deterministically from the image data
+        return generateMockFeedback(imageData: image.pngData() ?? Data())
     }
 
     // MARK: - Mock Feedback Generator
 
-    private func generateMockFeedback() -> AIDrawingFeedback {
+    /// Stable index for a given image so re-analysing the same drawing gives the same result.
+    /// Uses FNV-1a because Swift's `Hasher` is randomly seeded per process.
+    static func sampleFeedbackIndex(for data: Data, count: Int) -> Int {
+        guard count > 0 else { return 0 }
+        var hash: UInt64 = 0xcbf29ce484222325
+        for byte in data {
+            hash ^= UInt64(byte)
+            hash = hash &* 0x100000001b3
+        }
+        return Int(hash % UInt64(count))
+    }
+
+    private func generateMockFeedback(imageData: Data) -> AIDrawingFeedback {
         let feedbackSets: [AIDrawingFeedback] = [
             AIDrawingFeedback(
                 proportions: .init(
@@ -157,7 +173,7 @@ final class AIFeedbackService {
             )
         ]
 
-        return feedbackSets.randomElement() ?? feedbackSets[0]
+        return feedbackSets[Self.sampleFeedbackIndex(for: imageData, count: feedbackSets.count)]
     }
 
     // MARK: - Score Color
