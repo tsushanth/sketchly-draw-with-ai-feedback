@@ -62,6 +62,7 @@ android {
 dependencies {
     // Core
     implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation(project(":whatsnew"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
