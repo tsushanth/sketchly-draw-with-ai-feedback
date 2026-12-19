@@ -98,8 +98,8 @@ class BillingManager @Inject constructor(
                     .build()
             })
             .build()
-        client.queryProductDetailsAsync(params) { result, list ->
-            if (result.responseCode == BillingClient.BillingResponseCode.OK) _products.value = list
+        client.queryProductDetailsAsync(params) { result, details ->
+            if (result.responseCode == BillingClient.BillingResponseCode.OK) _products.value = details.productDetailsList
         }
     }
 

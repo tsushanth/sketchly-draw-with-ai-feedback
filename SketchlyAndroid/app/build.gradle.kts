@@ -14,7 +14,7 @@ android {
         applicationId = "com.kreativekoala.sketchly"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
+        versionCode = 4
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -94,7 +94,7 @@ dependencies {
     implementation(libs.coil.compose)
 
     // Google Play Billing (Premium subscription)
-    implementation("com.android.billingclient:billing-ktx:7.1.1")
+    implementation("com.android.billingclient:billing-ktx:8.0.0")
 
     // PaywallKit (shared portfolio subscription/paywall UI)
     implementation(project(":paywallkit"))
