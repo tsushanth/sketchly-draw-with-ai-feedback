@@ -4,12 +4,29 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -55,12 +72,19 @@ fun PaywallScreen(
         }
     }
 
-    val products = listOf(
-        loaded.firstOrNull { it.productId == ProductIds.YEARLY }?.toPaywallProduct(PaywallProduct.Period.YEARLY)
-            ?: PaywallProduct(ProductIds.YEARLY, "$24.99", 24.99, "USD", null, PaywallProduct.Period.YEARLY),
-        loaded.firstOrNull { it.productId == ProductIds.MONTHLY }?.toPaywallProduct(PaywallProduct.Period.MONTHLY)
-            ?: PaywallProduct(ProductIds.MONTHLY, "$3.99", 3.99, "USD", null, PaywallProduct.Period.MONTHLY),
+    val products = paywallProducts(
+        yearly = loaded.firstOrNull { it.productId == ProductIds.YEARLY }?.toPaywallProduct(PaywallProduct.Period.YEARLY),
+        monthly = loaded.firstOrNull { it.productId == ProductIds.MONTHLY }?.toPaywallProduct(PaywallProduct.Period.MONTHLY),
     )
+    // No plan from Play yet: never show a made-up price (the old USD fallback was wrong outside the US). "Loading plans…"
+    // and a Buy button that asks Play again and shows the usual "couldn't load this plan" message.
+    if (products.isEmpty()) {
+        LoadingPlans(
+            onBuy = { context.findActivity()?.let { billing.purchase(it, ProductIds.YEARLY) } },
+            onDismiss = onDismiss,
+        )
+        return
+    }
 
     // Re-key after a failed or cancelled attempt so PaywallKit's buy button stops spinning.
     key(attemptsEnded) {
@@ -83,6 +107,30 @@ fun PaywallScreen(
             onRedeemCode = null,
             onDismiss = onDismiss,
         )
+    }
+}
+
+/** Only plans Play actually returned, yearly first. Empty while none are loaded: there is no hard-coded fallback price. */
+internal fun paywallProducts(yearly: PaywallProduct?, monthly: PaywallProduct?): List<PaywallProduct> = listOfNotNull(yearly, monthly)
+
+const val LOADING_PLANS_TEXT = "Loading plans…"
+
+@Composable
+private fun LoadingPlans(onBuy: () -> Unit, onDismiss: () -> Unit) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+        IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
+            Icon(Icons.Default.Close, contentDescription = "Close")
+        }
+        Column(
+            Modifier.align(Alignment.Center).padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text("Sketchly Premium", style = MaterialTheme.typography.headlineSmall)
+            CircularProgressIndicator()
+            Text(LOADING_PLANS_TEXT, style = MaterialTheme.typography.bodyLarge)
+            Button(onClick = onBuy) { Text("Buy") }
+        }
     }
 }
 
