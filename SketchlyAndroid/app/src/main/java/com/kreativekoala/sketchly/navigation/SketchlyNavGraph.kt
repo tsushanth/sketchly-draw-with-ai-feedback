@@ -37,6 +37,9 @@ fun SketchlyNavGraph(navController: NavHostController = rememberNavController())
             LaunchedEffect(Unit) {
                 delay(1500)
                 activity?.let { WhatsNew.maybeShow(it) }
+                // "Enjoying Sketchly?" on the gallery, after the WhatsNew moment (never both in one session).
+                delay(com.kreativekoala.sketchly.EnjoyPrompt.SHOW_DELAY_MS)
+                activity?.let { com.kreativekoala.sketchly.EnjoyPrompt.maybeShow(it, com.kreativekoala.sketchly.EnjoyPrompt.PLACEMENT_GALLERY) }
             }
             GalleryScreen(
                 onNewDrawing = { navController.navigate(Screen.Canvas.createRoute()) },

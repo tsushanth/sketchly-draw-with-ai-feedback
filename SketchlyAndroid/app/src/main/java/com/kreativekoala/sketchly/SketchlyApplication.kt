@@ -17,5 +17,7 @@ class SketchlyApplication : Application() {
         PaywallManager.hostReportsPurchaseResult = true
         billing.start()
         com.kreativekoala.whatsnew.WhatsNew.init(this)
+        // "Enjoying Sketchly?" (RatingKit-Android :enjoy): EmailSink, nothing is sent unless the person emails it. See EnjoyPrompt.
+        com.kreativekoala.enjoy.Enjoy.init(this, com.kreativekoala.enjoy.Enjoy.Config(appName = EnjoyPrompt.APP_NAME, sink = com.kreativekoala.enjoy.EmailSink(EnjoyPrompt.SUPPORT_EMAIL)))
     }
 }
