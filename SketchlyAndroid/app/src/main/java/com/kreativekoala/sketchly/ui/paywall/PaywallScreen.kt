@@ -45,6 +45,8 @@ fun PaywallScreen(
     val message by billing.message.collectAsState()
     val attemptsEnded by billing.attemptsEnded.collectAsState()
 
+    // Plans may have failed to load at app start; ask Play again when the paywall opens.
+    LaunchedEffect(Unit) { billing.refreshProducts() }
     LaunchedEffect(premium) { if (premium) onDismiss() }
     LaunchedEffect(message) {
         message?.let {
