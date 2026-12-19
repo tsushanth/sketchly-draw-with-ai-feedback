@@ -1,0 +1,25 @@
+Sketchly is a practice canvas for drawing that tells you what's working in your sketch and what to fix next.
+
+Draw on the canvas, tap the feedback button, and get a score and specific notes on four fundamentals: proportions, shading, line weight and composition. Every score comes from measuring the actual pixels of your drawing, not a generic tip pulled at random, so the feedback changes with what you drew.
+
+HOW IT WORKS
+1. Sketch on the practice canvas, with undo, redo and clear
+2. Tap the feedback button when you're ready for a read on your sketch
+3. See your score broken down by proportions, shading, line weight and composition
+4. Get one clear top tip pointing at the area that needs the most work
+5. Save drawings to your gallery and come back to them later
+
+FEATURES
+- Instant feedback on proportions, shading, line weight and composition, each scored and explained
+- Runs fully on your phone: no upload, no account, works offline
+- Nothing extra to download
+- Simple practice canvas with colours, undo, redo and clear
+- Personal gallery of everything you've sketched
+
+FREE AND PREMIUM
+Drawing, saving and the gallery are free and unlimited. Feedback is free for 5 drawings a day. Sketchly Premium (monthly or yearly subscription) gives you feedback on every drawing with no daily limit. Cancel any time in Google Play.
+
+HOW THE FEEDBACK WORKS
+Sketchly measures real signals in your drawing: tonal variation for shading, stroke consistency for line weight, balance across the canvas for composition, and shape ratios for proportions. It turns those measurements into a score and a specific, actionable note. Because it all runs on your device, your sketches never leave your phone.
+
+Whether you're warming up, building a drawing habit or just want a second opinion on a sketch, Sketchly gives you a reason to try the next one.
