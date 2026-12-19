@@ -27,6 +27,9 @@ object ProductIds {
     const val MONTHLY = "sketchly.premium.monthly"
     const val YEARLY = "sketchly.premium.yearly"
     val all = listOf(MONTHLY, YEARLY)
+
+    /** True while any Sketchly plan is missing from what Play returned, so the plans must be queried again. */
+    fun needsQuery(loadedIds: Collection<String>): Boolean = !loadedIds.containsAll(all)
 }
 
 /**
@@ -103,6 +106,16 @@ class BillingManager @Inject constructor(
         }
     }
 
+    /**
+     * Queries the plans again if any is missing. The first query runs once at app start; if it came back
+     * empty (offline, Play not ready, app not yet published) nothing else retried it, because connect()
+     * returns early once the client is ready.
+     */
+    fun refreshProducts() {
+        if (!ProductIds.needsQuery(_products.value.map { it.productId })) return
+        if (client.isReady) queryProducts() else connect() // a new connection queries on setup
+    }
+
     fun product(id: String): ProductDetails? = _products.value.firstOrNull { it.productId == id }
 
     fun clearMessage() { _message.value = null }
@@ -115,7 +128,7 @@ class BillingManager @Inject constructor(
             tap?.let { PaywallManager.reportPurchaseResult(it, PurchaseOutcome.NotLoaded) }
             _message.value = "Google Play couldn't load this plan. Check your connection and try again."
             _attemptsEnded.value++
-            connect()
+            refreshProducts()
             return
         }
         pendingTap = tap
