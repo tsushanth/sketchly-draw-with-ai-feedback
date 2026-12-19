@@ -16,6 +16,7 @@ struct PracticeView: View {
 
     @State private var viewModel = PracticeViewModel()
     @State private var showAIFeedback = false
+    @State private var showPaperFeedback = false
     @State private var showPaywall = false
     @State private var showSaveAlert = false
     @State private var showEmptyCanvasAlert = false
@@ -66,6 +67,14 @@ struct PracticeView: View {
                     }) {
                         Image(systemName: "square.and.arrow.down")
                     }
+
+                    Menu {
+                        Button(action: openPaperFeedback) {
+                            Label("Critique a Paper Drawing", systemImage: "photo.on.rectangle")
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }
                 }
             }
         }
@@ -74,6 +83,10 @@ struct PracticeView: View {
                 AIFeedbackView(drawingImage: image)
                     .environment(premiumManager)
             }
+        }
+        .sheet(isPresented: $showPaperFeedback) {
+            AIFeedbackView(drawingImage: nil)
+                .environment(premiumManager)
         }
         .sheet(isPresented: $showPaywall) {
             PaywallView()
@@ -163,6 +176,17 @@ struct PracticeView: View {
             Color(.systemBackground)
                 .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: -2)
         )
+    }
+
+    private func openPaperFeedback() {
+        if premiumManager.isPremium {
+            showPaperFeedback = true
+            AnalyticsService.shared.track(.featureUsed(feature: "paper_feedback"))
+        } else {
+            showPaywall = true
+            AnalyticsService.shared.track(.paywallViewed(trigger: "paper_feedback"))
+        }
+        HapticManager.impact(style: .medium)
     }
 
     private func exportDrawingAsImage() -> UIImage? {
