@@ -1,15 +1,9 @@
 package com.kreativekoala.sketchly.data.remote
 
-import com.squareup.moshi.Json
-import com.squareup.moshi.JsonClass
-
 /**
- * Mirrors the JSON shape the iOS app asks Claude to return (see
- * Sketchly/Sketchly/Sketchly/Services/AIFeedbackService.swift, `parseFeedback`).
- * Kept identical field-for-field so a future shared backend response works
- * unmodified on both platforms.
+ * Feedback for one drawing, produced on-device by OnDeviceFeedbackEngine.
+ * Same fields as the iOS app's feedback model.
  */
-@JsonClass(generateAdapter = true)
 data class AIDrawingFeedbackDto(
     val proportions: FeedbackItemDto,
     val shading: FeedbackItemDto,
@@ -19,16 +13,9 @@ data class AIDrawingFeedbackDto(
     val encouragement: String,
     val topTip: String
 ) {
-    @JsonClass(generateAdapter = true)
-    data class FeedbackItemDto(
+        data class FeedbackItemDto(
         val score: Int,
         val comment: String,
         val suggestions: List<String> = emptyList()
     )
 }
-
-@JsonClass(generateAdapter = true)
-data class AnalyzeDrawingRequest(
-    /** Base64-encoded JPEG of the exported canvas. */
-    @Json(name = "image_base64") val imageBase64: String
-)

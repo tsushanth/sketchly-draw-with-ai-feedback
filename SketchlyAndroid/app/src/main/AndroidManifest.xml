@@ -2,13 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Network — used only to download the on-device AI Feedback model
-         (SmolVLM2 GGUF files) once, over Wi-Fi. No drawing or image data
-         is ever sent over the network; inference itself is fully offline. -->
+    <!-- INTERNET: Play Billing and paywall event counts (PaywallKit). Drawings never leave the device. -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
     <application
         android:name=".SketchlyApplication"
@@ -30,14 +25,5 @@
             </intent-filter>
         </activity>
 
-        <!-- WorkManager's own service that backs setForeground() calls — must declare the
-             same foregroundServiceType AiModelDownloadWorker passes to ForegroundInfo, or the
-             OS throws IllegalArgumentException("foregroundServiceType ... is not a subset of
-             foregroundServiceType attribute ... in service element of manifest file") at
-             runtime — confirmed via a real crash on-device during the model download. -->
-        <service
-            android:name="androidx.work.impl.foreground.SystemForegroundService"
-            android:foregroundServiceType="dataSync"
-            tools:node="merge" />
     </application>
 </manifest>
