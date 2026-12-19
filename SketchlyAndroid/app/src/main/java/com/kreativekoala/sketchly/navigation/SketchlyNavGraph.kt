@@ -1,6 +1,9 @@
 package com.kreativekoala.sketchly.navigation
 
+import android.app.Activity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -11,6 +14,8 @@ import com.kreativekoala.sketchly.ui.aifeedback.AiFeedbackScreen
 import com.kreativekoala.sketchly.ui.canvas.CanvasScreen
 import com.kreativekoala.sketchly.ui.gallery.GalleryScreen
 import com.kreativekoala.sketchly.ui.paywall.PaywallScreen
+import com.kreativekoala.whatsnew.WhatsNew
+import kotlinx.coroutines.delay
 
 /**
  * Root nav graph. Screen set mirrors the iOS app's core loop (Gallery of past drawings ->
@@ -28,6 +33,11 @@ import com.kreativekoala.sketchly.ui.paywall.PaywallScreen
 fun SketchlyNavGraph(navController: NavHostController = rememberNavController()) {
     NavHost(navController = navController, startDestination = Screen.Gallery.route) {
         composable(Screen.Gallery.route) {
+            val activity = LocalContext.current as? Activity
+            LaunchedEffect(Unit) {
+                delay(1500)
+                activity?.let { WhatsNew.maybeShow(it) }
+            }
             GalleryScreen(
                 onNewDrawing = { navController.navigate(Screen.Canvas.createRoute()) },
                 onOpenPaywall = { navController.navigate(Screen.Paywall.createRoute("gallery")) },

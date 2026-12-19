@@ -16,5 +16,6 @@ class SketchlyApplication : Application() {
         ExperimentManager.init(this)
         PaywallManager.hostReportsPurchaseResult = true
         billing.start()
+        com.kreativekoala.whatsnew.WhatsNew.init(this)
     }
 }
