@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -42,6 +43,7 @@ fun PaywallScreen(
     val loaded by billing.products.collectAsState()
     val premium by billing.isPremium.collectAsState()
     val message by billing.message.collectAsState()
+    val attemptsEnded by billing.attemptsEnded.collectAsState()
 
     LaunchedEffect(premium) { if (premium) onDismiss() }
     LaunchedEffect(message) {
@@ -58,25 +60,28 @@ fun PaywallScreen(
             ?: PaywallProduct(ProductIds.MONTHLY, "$3.99", 3.99, "USD", null, PaywallProduct.Period.MONTHLY),
     )
 
-    PaywallView(
-        appId = "sketchly",
-        placement = placement,
-        appName = "Sketchly",
-        features = listOf(
-            PaywallFeature("✏️", "Feedback on every drawing", "No daily limit (free: ${FeedbackAllowance.FREE_DRAWINGS_PER_DAY} drawings a day)"),
-            PaywallFeature("📊", "Four scores each time", "Proportions, shading, line weight and composition"),
-            PaywallFeature("🔒", "Stays on your phone", "Feedback runs on-device; drawings are never uploaded"),
-            PaywallFeature("🎨", "Drawing stays free", "Canvas, saving and gallery are free for everyone"),
-        ),
-        products = products,
-        theme = PaywallTheme(accent = Color(0xFFFF7A00), accent2 = Color(0xFFEC4899)),
-        showWinback = false,
-        isDismissible = true,
-        onPurchase = { id -> context.findActivity()?.let { billing.purchase(it, id) } },
-        onRestore = { billing.restore() },
-        onRedeemCode = null,
-        onDismiss = onDismiss,
-    )
+    // Re-key after a failed or cancelled attempt so PaywallKit's buy button stops spinning.
+    key(attemptsEnded) {
+        PaywallView(
+            appId = "sketchly",
+            placement = placement,
+            appName = "Sketchly",
+            features = listOf(
+                PaywallFeature("✏️", "Feedback on every drawing", "No daily limit (free: ${FeedbackAllowance.FREE_DRAWINGS_PER_DAY} drawings a day)"),
+                PaywallFeature("📊", "Four scores each time", "Proportions, shading, line weight and composition"),
+                PaywallFeature("🔒", "Stays on your phone", "Feedback runs on-device; drawings are never uploaded"),
+                PaywallFeature("🎨", "Drawing stays free", "Canvas, saving and gallery are free for everyone"),
+            ),
+            products = products,
+            theme = PaywallTheme(accent = Color(0xFFFF7A00), accent2 = Color(0xFFEC4899)),
+            showWinback = false,
+            isDismissible = true,
+            onPurchase = { id -> context.findActivity()?.let { billing.purchase(it, id) } },
+            onRestore = { billing.restore() },
+            onRedeemCode = null,
+            onDismiss = onDismiss,
+        )
+    }
 }
 
 private fun ProductDetails.toPaywallProduct(period: PaywallProduct.Period): PaywallProduct? {

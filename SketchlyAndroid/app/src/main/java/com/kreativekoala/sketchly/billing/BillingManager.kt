@@ -53,6 +53,13 @@ class BillingManager @Inject constructor(
 
     private var pendingTap: PurchaseTap? = null
 
+    private val _attemptsEnded = MutableStateFlow(0)
+    /**
+     * Counts purchase attempts that ended without a sale (cancelled, failed, plan not loaded).
+     * PaywallKit keeps its buy button spinning after a tap, so the paywall is re-keyed on this.
+     */
+    val attemptsEnded: StateFlow<Int> = _attemptsEnded.asStateFlow()
+
     private val client: BillingClient = BillingClient.newBuilder(context)
         .setListener(this)
         .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
@@ -107,6 +114,7 @@ class BillingManager @Inject constructor(
         if (details == null || offerToken == null) {
             tap?.let { PaywallManager.reportPurchaseResult(it, PurchaseOutcome.NotLoaded) }
             _message.value = "Google Play couldn't load this plan. Check your connection and try again."
+            _attemptsEnded.value++
             connect()
             return
         }
@@ -143,6 +151,7 @@ class BillingManager @Inject constructor(
             }
         }
         tap?.let { PaywallManager.reportPurchaseResult(it, outcome) }
+        if (outcome !is PurchaseOutcome.Success) _attemptsEnded.value++
     }
 
     /** Restore: re-reads active subscriptions from Play. */
