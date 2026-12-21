@@ -59,10 +59,14 @@ fun AiFeedbackScreen(
         if (recordedFor != drawingId) {
             recordedFor = drawingId
             EnjoyPrompt.recordFeedbackShown(context)
+            com.kreativekoala.sketchly.ReviewAsk.recordSuccess(context)
         }
         kotlinx.coroutines.delay(EnjoyPrompt.FEEDBACK_READ_DELAY_MS)
         if (viewModel.uiState.value is AiFeedbackUiState.Loaded) {
             (context as? android.app.Activity)?.let {
+                // Play review card first (only if a success is waiting and RatingKit's schedule allows); the Enjoying
+                // question then stays away for this session on its own. Neither depends on the other's answer.
+                com.kreativekoala.sketchly.ReviewAsk.askIfDue(it)
                 EnjoyPrompt.maybeShow(it, EnjoyPrompt.PLACEMENT_AFTER_FEEDBACK)
             }
         }

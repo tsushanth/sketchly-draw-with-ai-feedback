@@ -29,8 +29,20 @@ import kotlinx.coroutines.delay
  * Views/PixelArt, Views/Progress) that is NOT ported here — this scaffold covers the drawing +
  * AI critique core only, per the task scope.
  */
+/** True while the canvas is on screen: the check-in question waits (ExitFeedback.busy). */
+object DrawingFlow {
+    @Volatile var active: Boolean = false
+}
+
 @Composable
 fun SketchlyNavGraph(navController: NavHostController = rememberNavController()) {
+    androidx.compose.runtime.DisposableEffect(navController) {
+        val listener = androidx.navigation.NavController.OnDestinationChangedListener { _, destination, _ ->
+            DrawingFlow.active = destination.route == Screen.Canvas.route
+        }
+        navController.addOnDestinationChangedListener(listener)
+        onDispose { navController.removeOnDestinationChangedListener(listener) }
+    }
     NavHost(navController = navController, startDestination = Screen.Gallery.route) {
         composable(Screen.Gallery.route) {
             val activity = LocalContext.current as? Activity

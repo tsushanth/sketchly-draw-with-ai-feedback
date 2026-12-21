@@ -17,8 +17,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) ReviewAsk.onAppOpen(this)
+        // "What kept you away?" after 14+ days away (asked once, dismissible; never on the canvas while drawing).
+        com.kreativekoala.sketchly.feedback.ExitFeedback.busy = { com.kreativekoala.sketchly.navigation.DrawingFlow.active }
+        if (savedInstanceState == null) com.kreativekoala.sketchly.feedback.ExitFeedback.onColdStart(this)
         setContent {
             SketchlyTheme {
+                com.kreativekoala.sketchly.feedback.ExitFeedbackHost()
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -27,5 +32,15 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        com.kreativekoala.sketchly.feedback.ExitFeedback.onVisible(this, true)
+    }
+
+    override fun onPause() {
+        com.kreativekoala.sketchly.feedback.ExitFeedback.onVisible(this, false)
+        super.onPause()
     }
 }
