@@ -73,4 +73,16 @@ class ExitFeedbackTest {
         assertEquals("1.0+debug", ExitFeedback.versionLabel("1.0", true))
     }
 
+    @Test fun settingsRowOpensTheNotWorkingQuestionEvenWhenBusy() {
+        // The "Send feedback" row is user-requested: it opens even while the app reports itself busy or another prompt
+        // already came up this session, and it is not limited by "Don't ask again".
+        ExitFeedback.busy = { true }
+        val s = ExitFeedback.create(SignalStores.inMemory(), Capture())
+        s.onSessionStart()
+        val r = s.requestPrompt(ExitFeedback.TRIGGER_SETTINGS, Origin.USER_REQUESTED, FormFamily.EXIT, PromptContext())
+        assertTrue(r is PromptResult.Granted)
+        assertEquals("exit_settings", (r as PromptResult.Granted).handle.form.id)
+        r.handle.dontAskAgain()
+        assertTrue(s.requestPrompt(ExitFeedback.TRIGGER_SETTINGS, Origin.USER_REQUESTED, FormFamily.EXIT, PromptContext()) is PromptResult.Granted)
+    }
 }
