@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Brush
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -29,6 +30,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,6 +69,7 @@ fun GalleryScreen(
                             Text("Premium", modifier = Modifier.padding(start = 4.dp))
                         }
                     }
+                    GalleryOverflowMenu()
                 }
             )
         },
@@ -131,5 +134,36 @@ private fun DrawingThumbnail(session: DrawingSessionEntity, onClick: () -> Unit)
             contentDescription = "Drawing",
             modifier = Modifier.fillMaxSize()
         )
+    }
+}
+
+/** Overflow menu: "Send feedback" (one quick question, feedback/ExitFeedback.kt exit_settings form) and the app version. */
+@Composable
+private fun GalleryOverflowMenu() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    Box {
+        androidx.compose.material3.IconButton(onClick = { open = true }) {
+            Icon(androidx.compose.material.icons.Icons.Filled.MoreVert, contentDescription = "More options")
+        }
+        androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            androidx.compose.material3.DropdownMenuItem(
+                text = { Text("Send feedback") },
+                onClick = {
+                    open = false
+                    com.kreativekoala.sketchly.feedback.ExitFeedback.onSettingsFeedback(context)
+                }
+            )
+            androidx.compose.material3.DropdownMenuItem(
+                text = {
+                    Text(
+                        "Version ${com.kreativekoala.sketchly.BuildConfig.VERSION_NAME} (${com.kreativekoala.sketchly.BuildConfig.VERSION_CODE})",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                },
+                onClick = { open = false },
+                enabled = false
+            )
+        }
     }
 }
