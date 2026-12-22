@@ -19,6 +19,8 @@ class SketchlyApplication : Application() {
         com.kreativekoala.whatsnew.WhatsNew.init(this)
         // "Enjoying Sketchly?" (RatingKit-Android :enjoy): EmailSink, nothing is sent unless the person emails it. See EnjoyPrompt.
         // Play review card after feedback on drawings (ReviewAsk). Never gated by the Enjoying question.
+        // Review card and "Enjoying?" events as id-free daily counters (app_lifecycle.prompt_counters, family pulse).
+        com.kreativekoala.sketchly.feedback.RatingCounters.init(this)
         ReviewAsk.init(this)
         com.kreativekoala.enjoy.Enjoy.init(this, com.kreativekoala.enjoy.Enjoy.Config(appName = EnjoyPrompt.APP_NAME, sink = com.kreativekoala.enjoy.EmailSink(EnjoyPrompt.SUPPORT_EMAIL), replyEmail = "support@kreativekoala.llc"))
     }

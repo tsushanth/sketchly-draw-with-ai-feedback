@@ -2,7 +2,6 @@ package com.kreativekoala.sketchly
 
 import android.app.Activity
 import android.content.Context
-import android.util.Log
 import com.kreativekoala.ratingkit.RatingKit
 import com.kreativekoala.ratingkit.RatingPolicy
 
@@ -23,11 +22,10 @@ object ReviewAsk {
     /** How long the screen must be in front before the ask. */
     const val SETTLE_MILLIS = 1_500L
 
-    private const val TAG = "ReviewAsk"
 
     fun init(context: Context) {
-        // Events go to the phone's log only (adb logcat -s ReviewAsk). Google never tells the app whether its card was shown.
-        RatingKit.setEventListener { e -> Log.i(TAG, "${e.analyticsName} ${e.analyticsParams}") }
+        // Events: feedback.RatingCounters sets the RatingKit listener (phone log + id-free daily counters). Google never tells
+        // the app whether its card was shown.
         try { RatingKit.init(context, appId = "sketchly", config = CONFIG) } catch (_: Throwable) {}
     }
 
