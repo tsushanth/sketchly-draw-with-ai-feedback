@@ -5,12 +5,14 @@ import android.content.Context
 import com.kreativekoala.enjoy.Enjoy
 
 /**
- * App glue for "Enjoying Sketchly?" (RatingKit-Android `:enjoy`). The module owns eligibility (feedback on 3 drawings on 3
- * different days, or 5 in total; once per install; never after an answer or two dismissals) and stays away in a session
- * where the WhatsNew card showed.
+ * App glue for "Enjoying Sketchly?" (RatingKit-Android `:enjoy`). The module owns eligibility, with no app-side override:
+ * offered after any completed action from the first one, only in a session where a success was recorded, at most once per
+ * session; after Yes it waits 14 days, after No 3 days, after a dismissal until the next session. It stays away in a
+ * session where the review card was requested or the WhatsNew card showed.
  *
  * A success is AI feedback shown for a drawing. Offered only at calm moments: the feedback screen once the feedback has been
- * on screen for a few seconds ([PLACEMENT_AFTER_FEEDBACK]) and the gallery ([PLACEMENT_GALLERY]). Never on the canvas while
+ * on screen for a few seconds ([PLACEMENT_AFTER_FEEDBACK]), and the gallery ([PLACEMENT_GALLERY]) when the person returns to
+ * it after feedback in the same session (the library needs a success this session, so a cold-start gallery visit shows nothing). Never on the canvas while
  * drawing, never on the paywall or while feedback is loading.
  *
  * Sink: EmailSink. Nothing is sent to a server: Yes and Skip go nowhere, and a typed "What could be better?" note opens the
