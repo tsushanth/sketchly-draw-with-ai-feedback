@@ -42,9 +42,9 @@ class RatingCountersTest {
         assertFalse(File("src/main/java/com/kreativekoala/sketchly/ReviewAsk.kt").readText().contains("setEventListener"))
     }
 
-    @Test fun debugBuildsSendNothing() {
+    @Test fun debugBuildsSendNothingAndRobotsAreTagged() {
         val src = File("src/main/java/com/kreativekoala/sketchly/feedback/RatingCounters.kt").readText()
-        assertTrue(src.contains("!BuildConfig.DEBUG") && src.contains("isTestLab(context)"))
+        assertTrue(src.contains("!BuildConfig.DEBUG") && src.contains("RobotDevice.tagTrigger(counter.first, robot)"))
     }
 
     @Test fun enjoyFeedbackStepAndAbandonedBecomeCounters() {
