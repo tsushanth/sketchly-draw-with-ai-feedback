@@ -10,14 +10,15 @@ import com.kreativekoala.ratingkit.RatingPolicy
  * The success is counted the moment it happens ([recordSuccess], RatingKit's recordSuccess); the ask itself ([askIfDue], RatingKit's
  * askIfPending) happens about 1.5 s after the feedback (after it has been read for a few seconds) is on screen, and if that ask is lost, on the next visit within RatingKit's 48 hours.
  *
- * Schedule: 2 successes and at least 1 day since the first open (never on the first day), then the library's gaps (60, then 120 days),
+ * Schedule (owner, 2026-12-23): the first success on any day (minMoments 1, minDaysSinceFirstOpen 0), so the card comes at the first
+ * real success and always before "Enjoying?" can show; then the library's gaps (60, then 120 days),
  * 3 lifetime asks, the 2 hour quiet period after an error, and Google's own quota.
  *
  * No question of our own comes before Google's card, and the "Enjoying Sketchly?" answer plays no part in it (Play policy: no review
  * gating); RatingKit keeps the card and that question out of the same session.
  */
 object ReviewAsk {
-    val CONFIG = RatingPolicy.Config(minMoments = 2, minDaysSinceFirstOpen = 1)
+    val CONFIG = RatingPolicy.Config(minMoments = 1, minDaysSinceFirstOpen = 0)
 
     /** How long the screen must be in front before the ask. */
     const val SETTLE_MILLIS = 1_500L
