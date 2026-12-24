@@ -32,7 +32,7 @@ object EnjoyPrompt {
     /** Feedback screen: let the person read the feedback first. */
     const val FEEDBACK_READ_DELAY_MS = 4000L
 
-    fun recordFeedbackShown(context: Context) = Enjoy.recordSuccess(context)
+    fun recordFeedbackShown(context: Context) = Enjoy.recordSuccess(context, "ai_feedback_shown")
 
     fun maybeShow(activity: Activity, placement: String): Boolean = Enjoy.maybeShow(activity, placement)
 }
