@@ -16,8 +16,10 @@ class RatingCountersTest {
         assertEquals("rating_card" to LifecycleEvent.SHOWN, RatingCounters.forRating(RatingEvent.FlowResult(Source.TRACK_ACTION, 1500, true)))
         assertEquals("rating_card" to LifecycleEvent.IGNORED, RatingCounters.forRating(RatingEvent.FlowResult(Source.TRACK_ACTION, 80, false)))
         assertEquals("rating_request_failed" to LifecycleEvent.SHOWN, RatingCounters.forRating(RatingEvent.FlowRequestFailed(Source.TRACK_ACTION)))
-        assertNull(RatingCounters.forRating(RatingEvent.MomentRecorded(Source.TRACK_ACTION, 2)))
-        assertNull(RatingCounters.forRating(RatingEvent.Blocked(Source.TRACK_ACTION, RatingEvent.BlockReason.TOO_EARLY)))
+        assertEquals("rating_moment" to LifecycleEvent.SHOWN, RatingCounters.forRating(RatingEvent.MomentRecorded(Source.TRACK_ACTION, 2)))
+        assertEquals("rating_purchase" to LifecycleEvent.SHOWN, RatingCounters.forRating(RatingEvent.MomentRecorded(Source.TRACK_PURCHASE, 0)))
+        assertEquals("rating_blocked_too_early" to LifecycleEvent.IGNORED, RatingCounters.forRating(RatingEvent.Blocked(Source.TRACK_ACTION, RatingEvent.BlockReason.TOO_EARLY)))
+        assertEquals("rating_blocked_ask_gate" to LifecycleEvent.IGNORED, RatingCounters.forRating(RatingEvent.Blocked(Source.TRACK_PURCHASE, RatingEvent.BlockReason.ASK_GATE)))
     }
 
     @Test fun enjoyAnswersBecomeCounters() {
@@ -58,6 +60,13 @@ class RatingCountersTest {
         assertNull(RatingCounters.forEnjoy("enjoy_something_new"))
         for (t in listOf("enjoy_feedback", "enjoy_feedback_sent", "enjoy_email_opened")) {
             assertTrue(t, Regex("^[A-Za-z0-9][A-Za-z0-9_.-]{0,47}$").matches(t))
+        }
+    }
+
+    @Test fun everyHeldBackReasonPassesTheServerPattern() {
+        for (r in RatingEvent.BlockReason.values()) {
+            val t = RatingCounters.forRating(RatingEvent.Blocked(Source.TRACK_ACTION, r))!!.first
+            assertTrue(t, Regex("^[A-Za-z0-9][A-Za-z0-9_.-]{0,47}$").matches(t + ".robot_maybe"))
         }
     }
 }

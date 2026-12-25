@@ -51,6 +51,9 @@ fun SketchlyNavGraph(navController: NavHostController = rememberNavController())
                 activity?.let { WhatsNew.maybeShow(it) }
                 // "Enjoying Sketchly?" on the gallery, after the WhatsNew moment (never both in one session).
                 delay(com.kreativekoala.sketchly.EnjoyPrompt.SHOW_DELAY_MS)
+                // The review card gets its turn first: someone who leaves the feedback screen before its read delay comes back
+                // here with the success still waiting, and the question must never come before (and so block) the card.
+                com.kreativekoala.sketchly.ReviewAsk.askIfDue(activity)
                 activity?.let { com.kreativekoala.sketchly.EnjoyPrompt.maybeShow(it, com.kreativekoala.sketchly.EnjoyPrompt.PLACEMENT_GALLERY) }
             }
             GalleryScreen(

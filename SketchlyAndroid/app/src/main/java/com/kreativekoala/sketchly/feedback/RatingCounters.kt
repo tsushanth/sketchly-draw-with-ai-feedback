@@ -33,7 +33,11 @@ object RatingCounters {
         is RatingEvent.AskAttempted -> "rating_ask" to LifecycleEvent.SHOWN
         is RatingEvent.FlowResult -> "rating_card" to if (event.likelyShown) LifecycleEvent.SHOWN else LifecycleEvent.IGNORED
         is RatingEvent.FlowRequestFailed -> "rating_request_failed" to LifecycleEvent.SHOWN
-        is RatingEvent.MomentRecorded, is RatingEvent.Eligible, is RatingEvent.Blocked -> null
+        // A success the card could follow, and why it was held back (too early, recent error, other prompt this session, ...),
+        // so a card that is never asked can be explained (coverage gap 2026-12-25). Reason names only, nothing about the person.
+        is RatingEvent.MomentRecorded -> (if (event.source == RatingEvent.Source.TRACK_PURCHASE) "rating_purchase" else "rating_moment") to LifecycleEvent.SHOWN
+        is RatingEvent.Blocked -> "rating_blocked_" + event.reason.name.lowercase(java.util.Locale.US) to LifecycleEvent.IGNORED
+        is RatingEvent.Eligible -> null
     }
 
     /** (trigger, event) for a RatingKit-Android :enjoy event, or null when it is not counted. [params] carries `step` for enjoy_abandoned. */
