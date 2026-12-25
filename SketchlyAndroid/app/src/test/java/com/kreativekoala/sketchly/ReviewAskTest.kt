@@ -12,7 +12,8 @@ class ReviewAskTest {
     @Test fun askedOnlyFromCalmScreens() {
         val callers = src.walkTopDown().filter { it.extension == "kt" && it.name != "ReviewAsk.kt" }
             .filter { it.readText().contains("ReviewAsk.askIfDue") }.map { it.name }.toSet()
-        assertEquals(setOf("AiFeedbackScreen.kt"), callers)
+        // The feedback result screen, and the gallery (calm, idle) right before "Enjoying Sketchly?" there.
+        assertEquals(setOf("AiFeedbackScreen.kt", "SketchlyNavGraph.kt"), callers)
     }
 
     @Test fun scheduleAsksAtTheFirstSuccessOnAnyDay() {

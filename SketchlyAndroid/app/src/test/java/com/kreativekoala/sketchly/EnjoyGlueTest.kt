@@ -19,6 +19,13 @@ class EnjoyGlueTest {
         assertTrue(review in 0 until enjoy)
     }
 
+    @Test fun galleryAsksReviewBeforeTheQuestion() {
+        val s = src("navigation/SketchlyNavGraph.kt")
+        val review = s.indexOf("ReviewAsk.askIfDue(activity)")
+        val enjoy = s.indexOf("EnjoyPrompt.maybeShow(it, com.kreativekoala.sketchly.EnjoyPrompt.PLACEMENT_GALLERY)")
+        assertTrue(review in 0 until enjoy)
+    }
+
     @Test fun noAppSideEligibilityOverride() {
         val init = src("SketchlyApplication.kt") + src("EnjoyPrompt.kt")
         for (k in listOf("minSuccesses", "minDistinctDays", "totalSuccesses")) assertFalse(k, init.contains("$k ="))
