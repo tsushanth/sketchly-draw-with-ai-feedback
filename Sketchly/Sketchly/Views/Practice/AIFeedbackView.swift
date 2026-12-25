@@ -16,7 +16,6 @@ struct AIFeedbackView: View {
     @State private var errorMessage: String?
     @State private var selectedItem: PhotosPickerItem?
     @State private var capturedImage: UIImage?
-    @State private var showCamera: Bool = false
     @State private var imageSource: ImageSource = .canvas
 
     enum ImageSource {
@@ -104,16 +103,6 @@ struct AIFeedbackView: View {
                 .multilineTextAlignment(.center)
 
             VStack(spacing: 12) {
-                // Camera option
-                PhotoCaptureButton(
-                    icon: "camera.fill",
-                    title: "Take a Photo",
-                    subtitle: "Photograph your drawing on paper",
-                    color: .blue
-                ) {
-                    showCamera = true
-                }
-
                 // Photo Library option
                 PhotosPickerButton(
                     selectedItem: $selectedItem,
@@ -380,47 +369,6 @@ struct AIFeedbackView: View {
         }
 
         isAnalyzing = false
-    }
-}
-
-// MARK: - Photo Capture Button
-struct PhotoCaptureButton: View {
-    let icon: String
-    let title: String
-    let subtitle: String
-    let color: Color
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 16) {
-                Image(systemName: icon)
-                    .font(.title2)
-                    .foregroundColor(color)
-                    .frame(width: 44, height: 44)
-                    .background(color.opacity(0.1))
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(.subheadline)
-                        .fontWeight(.semibold)
-                        .foregroundColor(.primary)
-                    Text(subtitle)
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-
-                Spacer()
-
-                Image(systemName: "chevron.right")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-            .padding()
-            .background(Color(.secondarySystemBackground))
-            .cornerRadius(12)
-        }
     }
 }
 
