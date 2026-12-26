@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Daily sketch idea notification (notify/DailySketch.kt). proposed 2026-12-25, awaiting owner OK. -->
+<resources>
+    <!-- Offer card after the first AI feedback. proposed 2026-12-25, awaiting owner OK -->
+    <string name="notif_daily_offer_title">Get a daily sketch idea?</string>
+    <!-- %1$s = reminder time, e.g. 6:00 PM. proposed 2026-12-25, awaiting owner OK -->
+    <string name="notif_daily_offer_body">One notification a day at %1$s, only if you haven\'t drawn yet. You can change the time or turn it off in Settings.</string>
+    <!-- Offer buttons (same words as the GymLog / RiddleVerse offers). proposed 2026-12-25, awaiting owner OK -->
+    <string name="notif_daily_offer_yes">Remind me</string>
+    <string name="notif_daily_offer_no">Not now</string>
+    <!-- The notice. The Android app has no prompt list, so the title has no subject. proposed 2026-12-25, awaiting owner OK -->
+    <string name="notif_daily_title">Time to sketch</string>
+    <string name="notif_daily_body">Five minutes, then get feedback on it.</string>
+    <!-- Switch in the gallery menu; also the notification channel name. proposed 2026-12-25, awaiting owner OK -->
+    <string name="notif_daily_setting">Daily sketch idea</string>
+    <string name="notif_daily_time">Reminder time</string>
+</resources>

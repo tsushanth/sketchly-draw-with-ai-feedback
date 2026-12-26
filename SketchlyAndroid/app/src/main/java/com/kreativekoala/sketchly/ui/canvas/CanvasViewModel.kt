@@ -124,6 +124,8 @@ class CanvasViewModel @Inject constructor(
                     durationSeconds = 0
                 )
             )
+            // Drew today: no daily sketch notice for the rest of today.
+            com.kreativekoala.sketchly.notify.DailySketch.recordDrew(appContext)
             onSaved(if (existingId != null) existingId else id)
         }
     }

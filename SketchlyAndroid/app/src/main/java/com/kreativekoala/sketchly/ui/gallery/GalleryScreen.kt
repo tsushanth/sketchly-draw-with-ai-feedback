@@ -142,11 +142,14 @@ private fun DrawingThumbnail(session: DrawingSessionEntity, onClick: () -> Unit)
 private fun GalleryOverflowMenu() {
     val context = androidx.compose.ui.platform.LocalContext.current
     var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val dailySketch = com.kreativekoala.sketchly.notify.rememberDailySketchSettings()
     Box {
         androidx.compose.material3.IconButton(onClick = { open = true }) {
             Icon(androidx.compose.material.icons.Icons.Filled.MoreVert, contentDescription = "More options")
         }
         androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            // Daily sketch idea: switch + reminder time (notify/DailySketchUi.kt). The app's only settings place.
+            com.kreativekoala.sketchly.notify.DailySketchMenuItems(dailySketch, onDone = { open = false })
             androidx.compose.material3.DropdownMenuItem(
                 text = { Text("Send feedback") },
                 onClick = {

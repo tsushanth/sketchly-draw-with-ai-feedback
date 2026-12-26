@@ -14,11 +14,14 @@ android {
         applicationId = "com.kreativekoala.sketchly"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "1.0.9"
+        versionCode = 14
+        versionName = "1.0.10"
         // Check-in questions (feedback/ExitFeedback.kt): the per-app key for the lifecycle server. Blank = nothing is sent.
         // Release: ORG_GRADLE_PROJECT_exitFeedbackKey="$(security find-generic-password -s LIFECYCLE_KEY_SKETCHLY -a app-lifecycle -w)"
         buildConfigField("String", "EXIT_FEEDBACK_KEY", "\"${(project.findProperty("exitFeedbackKey") as String?) ?: ""}\"")
+
+        // Phone test only (never for an upload): -PdailySketchTestSeconds=60 fires the daily sketch notice 60 s after it is armed.
+        buildConfigField("int", "DAILY_SKETCH_TEST_SECONDS", "${(project.findProperty("dailySketchTestSeconds") as String?)?.toIntOrNull() ?: 0}")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -124,5 +127,6 @@ val exitFeedbackKeyForRelease = (project.findProperty("exitFeedbackKey") as Stri
 tasks.matching { it.name == "bundleRelease" }.configureEach {
     doFirst {
         if (exitFeedbackKeyForRelease.isBlank()) throw GradleException("exitFeedbackKey is not set (Keychain LIFECYCLE_KEY_SKETCHLY, account app-lifecycle)")
+        if (((project.findProperty("dailySketchTestSeconds") as String?)?.toIntOrNull() ?: 0) > 0) throw GradleException("dailySketchTestSeconds is for phone tests only")
     }
 }
