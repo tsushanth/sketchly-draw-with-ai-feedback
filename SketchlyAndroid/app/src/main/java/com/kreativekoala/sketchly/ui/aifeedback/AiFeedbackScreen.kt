@@ -59,6 +59,7 @@ fun AiFeedbackScreen(
         if (recordedFor != drawingId) {
             recordedFor = drawingId
             com.kreativekoala.sketchly.feedback.Activation.coreDone()
+            com.kreativekoala.sketchly.feedback.FeatureEvents.step(com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.AI_FEEDBACK_SHOWN)
             EnjoyPrompt.recordFeedbackShown(context)
             com.kreativekoala.sketchly.ReviewAsk.recordSuccess(context)
         }
@@ -71,6 +72,11 @@ fun AiFeedbackScreen(
                 EnjoyPrompt.maybeShow(it, EnjoyPrompt.PLACEMENT_AFTER_FEEDBACK)
             }
         }
+    }
+
+    val limitReached = state is AiFeedbackUiState.LimitReached
+    LaunchedEffect(limitReached) {
+        if (limitReached) com.kreativekoala.sketchly.feedback.FeatureEvents.step(com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.FEEDBACK_LIMIT)
     }
 
     Scaffold(

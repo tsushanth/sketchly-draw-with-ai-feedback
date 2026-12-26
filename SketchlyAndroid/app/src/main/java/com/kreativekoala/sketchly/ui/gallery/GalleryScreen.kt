@@ -57,6 +57,7 @@ fun GalleryScreen(
 ) {
     val sessions by viewModel.sessions.collectAsState()
     val premium by viewModel.isPremium.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(Unit) { com.kreativekoala.sketchly.feedback.FeatureEvents.step(com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.GALLERY_OPENED) }
 
     Scaffold(
         topBar = {
