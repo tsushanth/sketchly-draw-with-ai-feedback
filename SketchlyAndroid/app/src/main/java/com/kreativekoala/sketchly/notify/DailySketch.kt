@@ -24,7 +24,9 @@ import java.util.TimeZone
 import java.util.concurrent.Executors
 
 // --- Daily sketch idea --- ONE local notification a day, opt-in (offer card after the first AI feedback, or the switch in the
-// gallery's menu). No server, no account, no push token. Inexact alarm (no SCHEDULE_EXACT_ALARM). Skipped when the person
+// gallery's menu). No server, no account, no push token. One-shot windowed alarm (setWindow, [DailySketchPolicy.WINDOW_MS]),
+// re-armed after each run: no SCHEDULE_EXACT_ALARM, and unlike setInexactRepeating(INTERVAL_DAY), whose delivery window is
+// 18 hours (seen on a Pixel 9), it arrives within minutes of the chosen time. Skipped when the person
 // already saved a drawing today, and paused by itself after [DailySketchPolicy.MAX_UNOPENED] notices in a row that were never
 // followed by an app open, so it can never turn into spam. Same pattern as RiddleVerse DailyReminder.
 
@@ -36,6 +38,8 @@ object DailySketchPolicy {
     const val MAX_UNOPENED = 3
     /** The offer card shows on at most this many feedback screens if it is never answered. */
     const val MAX_OFFER_SHOWS = 3
+    /** How late the alarm may arrive after the chosen time (Android's minimum window is 10 minutes). */
+    const val WINDOW_MS = 15L * 60 * 1000
 
     fun shouldPost(enabled: Boolean, notificationsAllowed: Boolean, drewToday: Boolean, unopenedCount: Int): Boolean =
         enabled && notificationsAllowed && !drewToday && unopenedCount < MAX_UNOPENED
@@ -158,12 +162,18 @@ object DailySketch {
         if (p.getInt(K_UNOPENED, 0) != 0) p.edit().putInt(K_UNOPENED, 0).apply()
     }
 
-    /** Idempotent: replaces any existing alarm. Call on app start, boot, update and time zone change. */
+    /**
+     * Idempotent: replaces any existing alarm with the next occurrence of the chosen time. Call on app start, boot, update,
+     * time zone change and after each run. Phone-test builds only (-PdailySketchTestSeconds=N, never for an upload): N seconds
+     * from now instead.
+     */
     fun schedule(c: Context) {
         if (!isEnabled(c)) return
         val am = c.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-        val first = DailySketchPolicy.nextTriggerAt(System.currentTimeMillis(), hour(c), minute(c))
-        am.setInexactRepeating(AlarmManager.RTC, first, AlarmManager.INTERVAL_DAY, alarmIntent(c))
+        val now = System.currentTimeMillis()
+        val test = com.kreativekoala.sketchly.BuildConfig.DAILY_SKETCH_TEST_SECONDS
+        val at = if (test > 0) now + test * 1000L else DailySketchPolicy.nextTriggerAt(now, hour(c), minute(c))
+        am.setWindow(AlarmManager.RTC_WAKEUP, at, DailySketchPolicy.WINDOW_MS, alarmIntent(c))
     }
 
     fun cancel(c: Context) {
@@ -266,7 +276,8 @@ class DailySketchReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent?.action != ACTION) return
         val app = context.applicationContext
-        runAsync { DailySketch.fire(app) }
+        // One-shot alarm: post (if due), then arm tomorrow's.
+        runAsync { DailySketch.fire(app); DailySketch.schedule(app) }
     }
     companion object { const val ACTION = "com.kreativekoala.sketchly.DAILY_SKETCH" }
 }

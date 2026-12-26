@@ -42,6 +42,14 @@ class DailySketchPolicyTest {
         assertEquals(at(2027, 1, 1, 18), DailySketchPolicy.nextTriggerAt(at(2026, 12, 31, 20), 18, 0, zone))
     }
 
+    @Test fun alarmWindowIsShortAndNotInexactRepeating() {
+        assertEquals(15L * 60 * 1000, DailySketchPolicy.WINDOW_MS)
+        val root = listOf(File("src/main/java/com/kreativekoala/sketchly"), File("app/src/main/java/com/kreativekoala/sketchly")).first { it.isDirectory }
+        val src = File(root, "notify/DailySketch.kt").readText()
+        assertFalse(src.contains("am.setInexactRepeating("))
+        assertTrue(src.contains("am.setWindow("))
+    }
+
     @Test fun defaultTimeIsSixPm() {
         assertEquals(18, DailySketchPolicy.DEFAULT_HOUR)
         assertEquals(0, DailySketchPolicy.DEFAULT_MINUTE)
