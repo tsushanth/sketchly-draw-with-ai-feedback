@@ -58,6 +58,7 @@ fun AiFeedbackScreen(
         if (!loaded) return@LaunchedEffect
         if (recordedFor != drawingId) {
             recordedFor = drawingId
+            com.kreativekoala.sketchly.feedback.Activation.coreDone()
             EnjoyPrompt.recordFeedbackShown(context)
             com.kreativekoala.sketchly.ReviewAsk.recordSuccess(context)
         }
