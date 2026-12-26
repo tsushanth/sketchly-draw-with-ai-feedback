@@ -64,6 +64,7 @@ fun PaywallScreen(
 
     // Plans may have failed to load at app start; ask Play again when the paywall opens.
     LaunchedEffect(Unit) { billing.refreshProducts() }
+    LaunchedEffect(Unit) { com.kreativekoala.sketchly.feedback.FeatureEvents.step(com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.PAYWALL_OPENED) }
     LaunchedEffect(premium) { if (premium) onDismiss() }
     LaunchedEffect(message) {
         message?.let {

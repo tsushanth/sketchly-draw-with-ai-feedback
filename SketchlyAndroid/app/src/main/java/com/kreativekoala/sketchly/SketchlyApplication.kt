@@ -25,6 +25,8 @@ class SketchlyApplication : Application() {
         com.kreativekoala.sketchly.feedback.RatingCounters.init(this)
         // First open and first core action (AI feedback shown on a drawing) as two once-per-install, id-free counters (Activation.kt, dashboard row 26).
         com.kreativekoala.sketchly.feedback.Activation.start(this)
+        // Feature use as id-free daily counters step.<name> (FeatureEvents.kt, owner Yes 2026-12-26).
+        com.kreativekoala.sketchly.feedback.FeatureEvents.init(this)
         ReviewAsk.init(this)
         com.kreativekoala.enjoy.Enjoy.init(this, com.kreativekoala.enjoy.Enjoy.Config(appName = EnjoyPrompt.APP_NAME, sink = com.kreativekoala.enjoy.EmailSink(EnjoyPrompt.SUPPORT_EMAIL), replyEmail = "support@kreativekoala.llc"))
     }
