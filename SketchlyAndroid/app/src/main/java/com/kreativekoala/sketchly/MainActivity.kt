@@ -18,6 +18,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) ReviewAsk.onAppOpen(this)
+        // Tap on the daily sketch notice: count it and open a new drawing.
+        val openCanvas = savedInstanceState == null && com.kreativekoala.sketchly.notify.DailySketch.openedFrom(intent)
         // "What kept you away?" after 14+ days away (asked once, dismissible; never on the canvas while drawing).
         com.kreativekoala.sketchly.feedback.ExitFeedback.busy = { com.kreativekoala.sketchly.navigation.DrawingFlow.active }
         if (savedInstanceState == null) com.kreativekoala.sketchly.feedback.ExitFeedback.onColdStart(this)
@@ -28,7 +30,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    SketchlyNavGraph()
+                    SketchlyNavGraph(openCanvasOnStart = openCanvas)
                 }
             }
         }
@@ -36,6 +38,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        com.kreativekoala.sketchly.notify.DailySketch.onAppOpened(this)
         com.kreativekoala.sketchly.feedback.ExitFeedback.onVisible(this, true)
     }
 

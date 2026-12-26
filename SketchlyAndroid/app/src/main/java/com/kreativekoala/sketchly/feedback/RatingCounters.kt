@@ -73,6 +73,9 @@ object RatingCounters {
         com.kreativekoala.enjoy.Enjoy.setEventListener { name, params -> forEnjoy(name, params)?.let { send(it) } }
     }
 
+    /** Any other id-free counter on the same path (notification events, notify/DailySketch.kt NotifEvents). */
+    fun count(counter: Pair<String, LifecycleEvent>) = send(counter)
+
     private fun send(counter: Pair<String, LifecycleEvent>) {
         if (!enabled) return
         val day = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }.format(Date())

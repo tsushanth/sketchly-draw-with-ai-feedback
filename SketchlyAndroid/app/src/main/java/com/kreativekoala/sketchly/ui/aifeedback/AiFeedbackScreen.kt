@@ -146,6 +146,8 @@ private fun FeedbackContent(feedback: AIDrawingFeedbackDto, onDone: () -> Unit) 
     )
 
     LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+        // "Get a daily sketch idea?" after AI feedback until answered (at most 3 screens); permission only on "Remind me".
+        item { com.kreativekoala.sketchly.notify.DailySketchOfferCard(Modifier.padding(bottom = 16.dp)) }
         item {
             Card(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
