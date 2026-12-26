@@ -65,7 +65,13 @@ class CanvasViewModel @Inject constructor(
         }
     }
 
+    private var startedCounted = false
+
     fun startPath(point: Offset) {
+        if (!startedCounted) {
+            startedCounted = true
+            com.kreativekoala.sketchly.feedback.FeatureEvents.step(com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.DRAWING_STARTED)
+        }
         val newPath = DrawPath(listOf(point), currentColor.value, currentStrokeWidth.value)
         paths.value = paths.value + newPath
         redoStack.clear()
@@ -126,6 +132,7 @@ class CanvasViewModel @Inject constructor(
             )
             // Drew today: no daily sketch notice for the rest of today.
             com.kreativekoala.sketchly.notify.DailySketch.recordDrew(appContext)
+            com.kreativekoala.sketchly.feedback.FeatureEvents.step(com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.DRAWING_SAVED)
             onSaved(if (existingId != null) existingId else id)
         }
     }
