@@ -7,7 +7,7 @@ import com.kreativekoala.enjoy.Enjoy
 /**
  * App glue for "Enjoying Sketchly?" (RatingKit-Android `:enjoy`). The module owns eligibility, with no app-side override:
  * offered after any completed action from the first one, only in a session where a success was recorded, at most once per
- * session; after Yes it waits 14 days, after No 3 days, after a dismissal until the next session. It stays away in a
+ * session; after Yes it waits 3 days, after No 3 days, after a dismissal until the next session. It stays away in a
  * session where the review card was requested or the WhatsNew card showed.
  *
  * A success is AI feedback shown for a drawing. Offered only at calm moments: the feedback screen once the feedback has been
