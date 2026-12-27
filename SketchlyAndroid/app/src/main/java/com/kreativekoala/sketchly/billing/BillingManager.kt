@@ -125,6 +125,7 @@ class BillingManager @Inject constructor(
         val details = product(productId)
         val offerToken = details?.subscriptionOfferDetails?.firstOrNull()?.offerToken
         if (details == null || offerToken == null) {
+            com.kreativekoala.sketchly.feedback.FeatureEvents.step(com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.PURCHASE_FAIL_NETWORK)
             tap?.let { PaywallManager.reportPurchaseResult(it, PurchaseOutcome.NotLoaded) }
             _message.value = "Google Play couldn't load this plan. Check your connection and try again."
             _attemptsEnded.value++
@@ -140,10 +141,13 @@ class BillingManager @Inject constructor(
                     .build()
             ))
             .build()
-        client.launchBillingFlow(activity, flow)
+        val launch = client.launchBillingFlow(activity, flow)
+        if (launch.responseCode != BillingClient.BillingResponseCode.OK) com.kreativekoala.sketchly.feedback.FeatureEvents.step(com.kreativekoala.sketchly.feedback.FeatureEvents.purchaseStep(launch.responseCode))
     }
 
     override fun onPurchasesUpdated(result: BillingResult, purchases: MutableList<Purchase>?) {
+        // Id-free outcome counter (response-code bucket only, no order or product ids).
+        com.kreativekoala.sketchly.feedback.FeatureEvents.step(com.kreativekoala.sketchly.feedback.FeatureEvents.purchaseStep(result.responseCode, purchases.orEmpty().any { it.purchaseState == Purchase.PurchaseState.PURCHASED }))
         val tap = pendingTap
         pendingTap = null
         val outcome = when (result.responseCode) {
