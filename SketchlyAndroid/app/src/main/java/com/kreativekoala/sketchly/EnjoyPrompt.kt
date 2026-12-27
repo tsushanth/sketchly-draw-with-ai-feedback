@@ -15,9 +15,9 @@ import com.kreativekoala.enjoy.Enjoy
  * it after feedback in the same session (the library needs a success this session, so a cold-start gallery visit shows nothing). Never on the canvas while
  * drawing, never on the paywall or while feedback is loading.
  *
- * Sink: EmailSink. Nothing is sent to a server: Yes and Skip go nowhere, and a typed "What could be better?" note opens the
- * mail app addressed to support, which the person sends themselves. HttpSink (kreativekoala.llc/api/feedback) needs Play
- * Data safety to declare App activity for this app first, which was not confirmed on 2026-12-19.
+ * Sink: [com.kreativekoala.sketchly.feedback.ReasonsSink] (from 1.0.16, row 24 feedback coverage). Yes/No, the No reasons from
+ * the fixed list, the last finished action and a recent error code go to kreativekoala.llc/api/feedback; typed text never
+ * does. A No with reasons or text still opens the mail app addressed to support, as before.
  */
 object EnjoyPrompt {
     const val SUPPORT_EMAIL = "support@kreativekoala.llc"
