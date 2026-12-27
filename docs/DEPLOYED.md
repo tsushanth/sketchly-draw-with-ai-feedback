@@ -3,6 +3,13 @@
 Newest first.
 
 
+## 2026-12-26 Android 1.0.13 (17): production completed 100% (failure counters)
+- Source: origin/main `a3d2127` (squash of PR #51; SketchlyAndroid tree identical to the built tree), built with build-slot (kit isolation), `:app:testDebugUnitTest :app:bundleRelease`, no minify. AAB sha256 `d2b3edb71abc7ca915612f30cb565d39c0eb9f26bbd24162ceeafc400d468711`, jar verified (upload key).
+- Play edit `14742491647354233753`, notes "Reliability improvements.". Read back: production = 17 only, completed. Previous: 1.0.12 (16). Rollback: ship 18 from a revert.
+- Contents (owner 2026-12-26 "add the failure counts"): id-free daily step.* counters drawing_save_fail (save throw used to crash; now caught, drawing stays), gallery_drawing_opened / gallery_drawing_open_fail, ai_feedback_fail / ai_feedback_fail_missing, purchase_ok / pending / cancelled / owned / fail_network / fail_other. No new text.
+- Pixel 9 prtest (non-debuggable `.prtest` release build): draw, Get feedback (shown), reopen from gallery; server rows step.drawing_started/saved, ai_feedback_shown, gallery_opened and the new step.gallery_drawing_opened, all `.robot.prtest`. Failure paths not triggerable safely on a phone (no way to break save or the on-device model); covered by unit tests.
+- Privacy: kreative-koala-legal #338, live.
+
 ## 2026-12-26 Android 1.0.12 (16): production completed 100% (daily sketch idea)
 - Source: origin/main `0b275f4` (squash of PR #49, including the owner-approved offer text "...turn it off from the ⋮ menu."), built from main with build-slot (kit isolation), `:app:testDebugUnitTest :app:bundleRelease`, no minify.
 - Play edit `03315663604989087829`, notes "Improvements and fixes.". Read back: production = 16 only, completed. Previous: 1.0.11 (15). Rollback: ship 17 from a revert.
