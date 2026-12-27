@@ -22,3 +22,6 @@ Newest first.
 - Contents: daily sketch idea notice ("Time to sketch" / "Five minutes, then get feedback on it."), offer card after the first AI feedback, permission only from the offer or the ⋮ menu switch "Daily sketch idea" + "Reminder time"; never at launch.
 - S22 prtest (release `.prtest` build with -PdailySketchTestSeconds=60, a phone-test-only alarm delay that the bundle task refuses): no ask at launch; menu switch on -> prompt -> Allow -> notice fired with the app in the background (channel daily_sketch, vis PRIVATE); tap opened Practice Canvas; switch off removed the alarm; fresh install, drawing + Get feedback -> offer card -> Remind me -> Allow -> alarm armed, card gone. (Pixel 9 run: the alarm was held back by Adaptive Battery Saver until the app came to the front; that is the phone's setting, not the app.)
 - Privacy: kreative-koala-legal #332, live.
+
+
+| 2026-12-27 | 1.0.15 | 19 | Production completed 100% (edit 04879612899486532166; read back = 19 only; previous 18). Enjoying? waits 3 days after a Yes (was 14; owner 2026-12-27) via RatingKit-Android master be20d12 (#19); no wording change. PR #57; built from a tree identical to main; `:app:testDebugUnitTest :app:bundleRelease` passed, R8 as configured. Release note: "Small fixes and improvements." | c0fc1a8b8c | 04624b9b36ee65ae8b4c22a3cf7ddc7fdbc05299c267c8388bbd5486cef1d805 |
