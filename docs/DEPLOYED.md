@@ -3,6 +3,12 @@
 Newest first.
 
 
+## 2026-12-26 Android 1.0.14 (18): production completed 100% (save-failed message)
+- Source: origin/main `60b47cd` (squash of PR #55; worktree detached at that commit, clean), built with build-slot (kit isolation), clean `:app:bundleRelease`, no minify (as before). AAB sha256 `c8347eceae04f33a4f402ba4aa395cdf93a9eaf78ff8f6151c7b7a9dc1fc06bf`, jar verified (upload key). Unit tests (`:app:testDebugUnitTest`) passed on the PR tree, identical to main.
+- Play edit `18151505518701757606`, notes "Improvements and fixes.". Read back: production = 18 only, completed. Previous: 1.0.13 (17). Rollback: ship 19 from a revert.
+- Contents: when a drawing save fails (the drawing_save_fail catch from 1.0.13), a toast says "Couldn't save your drawing. Please try again." (owner OK 2026-12-26, status item sketchly-save-failed-msg). Drawing stays on the canvas; cancellation shows nothing. English only (no other languages in the app).
+- Pixel 9 test: release `.prtest` (non-debuggable): draw, Get feedback -> Feedback screen, drawing in gallery. Debuggable `.prtest` with its files dir made read-only via run-as: Get feedback -> toast shown, still on the canvas with strokes, no crash. Test package uninstalled.
+
 ## 2026-12-26 Android 1.0.13 (17): production completed 100% (failure counters)
 - Source: origin/main `a3d2127` (squash of PR #51; SketchlyAndroid tree identical to the built tree), built with build-slot (kit isolation), `:app:testDebugUnitTest :app:bundleRelease`, no minify. AAB sha256 `d2b3edb71abc7ca915612f30cb565d39c0eb9f26bbd24162ceeafc400d468711`, jar verified (upload key).
 - Play edit `14742491647354233753`, notes "Reliability improvements.". Read back: production = 17 only, completed. Previous: 1.0.12 (16). Rollback: ship 18 from a revert.
