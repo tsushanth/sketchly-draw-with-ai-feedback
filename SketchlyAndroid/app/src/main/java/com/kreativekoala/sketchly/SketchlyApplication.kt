@@ -21,7 +21,7 @@ class SketchlyApplication : Application() {
         // Daily sketch idea: re-arm the alarm if it is on (idempotent, no-op when off).
         com.kreativekoala.sketchly.notify.DailySketch.schedule(this)
         com.kreativekoala.whatsnew.WhatsNew.init(this)
-        // "Enjoying Sketchly?" (RatingKit-Android :enjoy): EmailSink, nothing is sent unless the person emails it. See EnjoyPrompt.
+        // "Enjoying Sketchly?" (RatingKit-Android :enjoy): answers and No reasons (never typed text) to /api/feedback, the email step as before (feedback/ReasonsSink.kt).
         // Play review card after feedback on drawings (ReviewAsk). Never gated by the Enjoying question.
         // Review card and "Enjoying?" events as id-free daily counters (app_lifecycle.prompt_counters, family pulse).
         com.kreativekoala.sketchly.feedback.RatingCounters.init(this)
@@ -30,6 +30,6 @@ class SketchlyApplication : Application() {
         // Feature use as id-free daily counters step.<name> (FeatureEvents.kt, owner Yes 2026-12-26).
         com.kreativekoala.sketchly.feedback.FeatureEvents.init(this)
         ReviewAsk.init(this)
-        com.kreativekoala.enjoy.Enjoy.init(this, com.kreativekoala.enjoy.Enjoy.Config(appName = EnjoyPrompt.APP_NAME, sink = com.kreativekoala.enjoy.EmailSink(EnjoyPrompt.SUPPORT_EMAIL), replyEmail = "support@kreativekoala.llc"))
+        com.kreativekoala.enjoy.Enjoy.init(this, com.kreativekoala.enjoy.Enjoy.Config(appName = EnjoyPrompt.APP_NAME, sink = com.kreativekoala.sketchly.feedback.ReasonsSink(EnjoyPrompt.SUPPORT_EMAIL), replyEmail = "support@kreativekoala.llc"))
     }
 }
