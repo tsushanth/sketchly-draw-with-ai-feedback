@@ -59,9 +59,10 @@ class CanvasViewModel @Inject constructor(
 
     private fun loadExistingDrawing(id: Long) {
         viewModelScope.launch {
-            val session = dao.getById(id) ?: return@launch
+            val session = dao.getById(id) ?: run { com.kreativekoala.sketchly.feedback.FeatureEvents.step(com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.GALLERY_DRAWING_OPEN_FAIL); return@launch }
             editingDrawingId = id
             backgroundBitmap.value = BitmapFactory.decodeFile(session.canvasImagePath)
+            com.kreativekoala.sketchly.feedback.FeatureEvents.step(if (backgroundBitmap.value != null) com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.GALLERY_DRAWING_OPENED else com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.GALLERY_DRAWING_OPEN_FAIL)
         }
     }
 
@@ -113,27 +114,35 @@ class CanvasViewModel @Inject constructor(
      */
     fun saveDrawing(widthPx: Int, heightPx: Int, onSaved: (Long) -> Unit) {
         viewModelScope.launch {
-            val bitmap = renderBitmap(widthPx, heightPx)
-            val existingId = editingDrawingId
-            val file = if (existingId != null) {
-                File(dao.getById(existingId)?.canvasImagePath ?: newDrawingFilePath())
-            } else {
-                File(newDrawingFilePath())
-            }
-            FileOutputStream(file).use { out ->
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-            }
-            val id = dao.insert(
-                DrawingSessionEntity(
-                    id = existingId ?: 0L,
-                    canvasImagePath = file.absolutePath,
-                    durationSeconds = 0
+            val savedId = try {
+                val bitmap = renderBitmap(widthPx, heightPx)
+                val existingId = editingDrawingId
+                val file = if (existingId != null) {
+                    File(dao.getById(existingId)?.canvasImagePath ?: newDrawingFilePath())
+                } else {
+                    File(newDrawingFilePath())
+                }
+                FileOutputStream(file).use { out ->
+                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                }
+                val id = dao.insert(
+                    DrawingSessionEntity(
+                        id = existingId ?: 0L,
+                        canvasImagePath = file.absolutePath,
+                        durationSeconds = 0
+                    )
                 )
-            )
-            // Drew today: no daily sketch notice for the rest of today.
-            com.kreativekoala.sketchly.notify.DailySketch.recordDrew(appContext)
-            com.kreativekoala.sketchly.feedback.FeatureEvents.step(com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.DRAWING_SAVED)
-            onSaved(if (existingId != null) existingId else id)
+                // Drew today: no daily sketch notice for the rest of today.
+                com.kreativekoala.sketchly.notify.DailySketch.recordDrew(appContext)
+                com.kreativekoala.sketchly.feedback.FeatureEvents.step(com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.DRAWING_SAVED)
+                if (existingId != null) existingId else id
+            } catch (e: Exception) {
+                // A save that throws (disk full, database error) used to crash the app; count it, keep the drawing on the canvas.
+                com.kreativekoala.sketchly.feedback.FeatureEvents.stepFailure(com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.DRAWING_SAVE_FAIL, e)
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                return@launch
+            }
+            onSaved(savedId)
         }
     }
 

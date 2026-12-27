@@ -38,8 +38,53 @@ object FeatureEvents {
         const val FEEDBACK_LIMIT = "feedback_limit"
         const val GALLERY_OPENED = "gallery_opened"
         const val PAYWALL_OPENED = "paywall_opened"
-        val ALL = setOf(DRAWING_STARTED, DRAWING_SAVED, AI_FEEDBACK_SHOWN, FEEDBACK_LIMIT, GALLERY_OPENED, PAYWALL_OPENED)
+
+        // Failure counters (owner 2026-12-26 "add the failure counts"): a broken feature must look different from an unused one.
+        /** Saving the drawing threw (PNG write or database row); the drawing stays on the canvas. */
+        const val DRAWING_SAVE_FAIL = "drawing_save_fail"
+        /** A drawing tapped in the gallery loaded back onto the canvas. */
+        const val GALLERY_DRAWING_OPENED = "gallery_drawing_opened"
+        /** A drawing tapped in the gallery could not be loaded (row or image missing). */
+        const val GALLERY_DRAWING_OPEN_FAIL = "gallery_drawing_open_fail"
+        /** AI feedback ended in the Error state (the model or analysis failed). */
+        const val AI_FEEDBACK_FAIL = "ai_feedback_fail"
+        /** AI feedback ended in the Error state because the drawing row or image was missing. */
+        const val AI_FEEDBACK_FAIL_MISSING = "ai_feedback_fail_missing"
+        /** A purchase completed (Play returned OK with a purchased item). */
+        const val PURCHASE_OK = "purchase_ok"
+        /** Play returned OK but the purchase is still pending. */
+        const val PURCHASE_PENDING = "purchase_pending"
+        /** The person backed out of Play's purchase sheet. */
+        const val PURCHASE_CANCELLED = "purchase_cancelled"
+        /** Play said the item is already owned (purchases are reloaded). */
+        const val PURCHASE_OWNED = "purchase_owned"
+        /** Billing was unreachable (network, service down or disconnected, billing unavailable, plan not loaded). */
+        const val PURCHASE_FAIL_NETWORK = "purchase_fail_network"
+        /** Any other billing error (developer error, item unavailable, error, feature not supported). */
+        const val PURCHASE_FAIL_OTHER = "purchase_fail_other"
+
+        val ALL = setOf(DRAWING_STARTED, DRAWING_SAVED, AI_FEEDBACK_SHOWN, FEEDBACK_LIMIT, GALLERY_OPENED, PAYWALL_OPENED,
+            DRAWING_SAVE_FAIL, GALLERY_DRAWING_OPENED, GALLERY_DRAWING_OPEN_FAIL, AI_FEEDBACK_FAIL, AI_FEEDBACK_FAIL_MISSING,
+            PURCHASE_OK, PURCHASE_PENDING, PURCHASE_CANCELLED, PURCHASE_OWNED, PURCHASE_FAIL_NETWORK, PURCHASE_FAIL_OTHER)
     }
+
+    /** The step for a Play Billing response code (BillingClient.BillingResponseCode values). [purchased]: an item came back PURCHASED. */
+    fun purchaseStep(responseCode: Int, purchased: Boolean = false): String = when (responseCode) {
+        0 -> if (purchased) Steps.PURCHASE_OK else Steps.PURCHASE_PENDING // OK
+        1 -> Steps.PURCHASE_CANCELLED // USER_CANCELED
+        7 -> Steps.PURCHASE_OWNED // ITEM_ALREADY_OWNED
+        -1, 2, 3, 12 -> Steps.PURCHASE_FAIL_NETWORK // SERVICE_DISCONNECTED, SERVICE_UNAVAILABLE, BILLING_UNAVAILABLE, NETWORK_ERROR
+        else -> Steps.PURCHASE_FAIL_OTHER
+    }
+
+    /** Counts [name] for a caught failure, but not for a coroutine cancelled because the screen closed. */
+    fun stepFailure(name: String, e: Throwable) {
+        if (e is java.util.concurrent.CancellationException) return
+        step(name)
+    }
+
+    /** Tests only: sees every step passed to [step], even with no tracker (debug/JVM), so a test can check a failure path fires. */
+    @Volatile internal var testSink: ((String) -> Unit)? = null
 
     /** Pure once-per-day logic (unit tested). [send] returns true when the item is done (sent or refused for good). */
     class Tracker(
@@ -95,6 +140,7 @@ object FeatureEvents {
 
     /** A feature was used. Safe from any thread; never throws. */
     fun step(name: String) {
+        testSink?.let { try { it(name) } catch (_: Throwable) {} }
         val t = tracker ?: return
         try { io.execute { try { t.step(name) } catch (_: Throwable) {} } } catch (_: Throwable) {}
     }

@@ -48,4 +48,44 @@ class FeatureEventsTest {
         // Server accepts ^[A-Za-z0-9][A-Za-z0-9_.-]{0,47}$; ".robot.prtest" may be appended.
         for (s in all) assertTrue(s, Regex("^[a-z0-9_]+$").matches(s) && (FeatureEvents.PREFIX + s + ".robot.prtest").length <= 48)
     }
+
+    // ---- failure counters (owner 2026-12-26) ----
+
+    private fun captured(block: () -> Unit): List<String> {
+        val seen = mutableListOf<String>()
+        FeatureEvents.testSink = { seen += it }
+        try { block() } finally { FeatureEvents.testSink = null }
+        return seen
+    }
+
+    @Test fun stepListIsComplete() {
+        assertEquals(setOf("drawing_started", "drawing_saved", "ai_feedback_shown", "feedback_limit", "gallery_opened", "paywall_opened",
+            "drawing_save_fail", "gallery_drawing_opened", "gallery_drawing_open_fail", "ai_feedback_fail", "ai_feedback_fail_missing",
+            "purchase_ok", "purchase_pending", "purchase_cancelled", "purchase_owned", "purchase_fail_network", "purchase_fail_other"), all)
+    }
+
+    @Test fun saveAndFeedbackFailuresAreCountedButCancellationIsNot() {
+        assertEquals(listOf("drawing_save_fail"), captured { FeatureEvents.stepFailure(FeatureEvents.Steps.DRAWING_SAVE_FAIL, java.io.IOException("ENOSPC")) })
+        assertEquals(listOf("ai_feedback_fail"), captured { FeatureEvents.stepFailure(FeatureEvents.Steps.AI_FEEDBACK_FAIL, IllegalStateException("model")) })
+        assertEquals(emptyList<String>(), captured { FeatureEvents.stepFailure(FeatureEvents.Steps.DRAWING_SAVE_FAIL, kotlinx.coroutines.CancellationException()) })
+    }
+
+    @Test fun failureStepsAreSentOncePerDayLikeTheOthers() {
+        val sent = mutableListOf<String>()
+        val t = FeatureEvents.Tracker(MapStore(), all, { "2026-12-26" }) { sent += it; true }
+        t.step(FeatureEvents.Steps.AI_FEEDBACK_FAIL); t.step(FeatureEvents.Steps.AI_FEEDBACK_FAIL); t.step(FeatureEvents.Steps.DRAWING_SAVE_FAIL)
+        assertEquals(listOf("step.ai_feedback_fail", "step.drawing_save_fail"), sent)
+    }
+
+    @Test fun purchaseResponseCodesMapToFixedBuckets() {
+        val c = com.android.billingclient.api.BillingClient.BillingResponseCode::class.java
+        fun code(name: String) = c.getField(name).getInt(null)
+        assertEquals("purchase_ok", FeatureEvents.purchaseStep(code("OK"), purchased = true))
+        assertEquals("purchase_pending", FeatureEvents.purchaseStep(code("OK"), purchased = false))
+        assertEquals("purchase_cancelled", FeatureEvents.purchaseStep(code("USER_CANCELED")))
+        assertEquals("purchase_owned", FeatureEvents.purchaseStep(code("ITEM_ALREADY_OWNED")))
+        for (n in listOf("SERVICE_DISCONNECTED", "SERVICE_UNAVAILABLE", "BILLING_UNAVAILABLE", "NETWORK_ERROR")) assertEquals(n, "purchase_fail_network", FeatureEvents.purchaseStep(code(n)))
+        for (n in listOf("ERROR", "DEVELOPER_ERROR", "ITEM_UNAVAILABLE", "FEATURE_NOT_SUPPORTED", "ITEM_NOT_OWNED")) assertEquals(n, "purchase_fail_other", FeatureEvents.purchaseStep(code(n)))
+        for (code in -3..12) assertTrue("$code", FeatureEvents.purchaseStep(code) in all)
+    }
 }

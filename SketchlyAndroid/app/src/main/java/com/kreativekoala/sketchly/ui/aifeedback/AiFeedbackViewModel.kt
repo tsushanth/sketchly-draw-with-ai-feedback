@@ -65,11 +65,13 @@ class AiFeedbackViewModel @Inject constructor(
             _uiState.value = AiFeedbackUiState.Loading
             val session = dao.getById(drawingId)
             if (session == null) {
+                com.kreativekoala.sketchly.feedback.FeatureEvents.step(com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.AI_FEEDBACK_FAIL_MISSING)
                 _uiState.value = AiFeedbackUiState.Error("Drawing not found.")
                 return@launch
             }
             val bitmap = BitmapFactory.decodeFile(session.canvasImagePath)
             if (bitmap == null) {
+                com.kreativekoala.sketchly.feedback.FeatureEvents.step(com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.AI_FEEDBACK_FAIL_MISSING)
                 _uiState.value = AiFeedbackUiState.Error("Could not load the drawing image.")
                 return@launch
             }
@@ -78,6 +80,7 @@ class AiFeedbackViewModel @Inject constructor(
                 allowance.recordUse(drawingId)
                 _uiState.value = AiFeedbackUiState.Loaded(feedback)
             } catch (e: Exception) {
+                com.kreativekoala.sketchly.feedback.FeatureEvents.stepFailure(com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.AI_FEEDBACK_FAIL, e)
                 _uiState.value = AiFeedbackUiState.Error(e.message ?: "Feedback failed.")
             }
         }
