@@ -64,6 +64,7 @@ fun CanvasScreen(
     // Paywall gate intentionally removed for initial launch — AI feedback is free for all
     // users. PaywallScreen.kt is left in place, unused, for when billing is reintroduced.
     var canvasSize by remember { mutableStateOf(Offset.Zero) }
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     Scaffold(
         topBar = {
@@ -135,7 +136,10 @@ fun CanvasScreen(
                 onAiFeedback = {
                     viewModel.saveDrawing(
                         canvasSize.x.toInt(),
-                        canvasSize.y.toInt()
+                        canvasSize.y.toInt(),
+                        onFailed = {
+                            android.widget.Toast.makeText(context, com.kreativekoala.sketchly.R.string.drawing_save_failed, android.widget.Toast.LENGTH_SHORT).show()
+                        }
                     ) { id -> onRequestAiFeedback(id) }
                 }
             )

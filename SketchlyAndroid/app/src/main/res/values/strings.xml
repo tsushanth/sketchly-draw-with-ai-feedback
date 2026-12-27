@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Sketchly</string>
+    <!-- Toast when saving a drawing fails (disk full, database error); the drawing stays on the canvas. -->
+    <string name="drawing_save_failed">Couldn\'t save your drawing. Please try again.</string>
 </resources>
