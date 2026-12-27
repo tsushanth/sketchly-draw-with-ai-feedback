@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 2026-12-27 Android 1.0.16 (20): production completed 100% (Enjoying? No reasons to the server)
+- Source: origin/main `f63cf56` (squash of PR #59; worktree detached at main, tree identical), built after RatingKit be20d12 (Yes wait 3 days), build-slot (kit isolation), `:app:testDebugUnitTest :app:bundleRelease --no-build-cache`, no minify: 49 tests, 0 failures. AAB sha256 `6a15045d24bbd4a60351566f5ccb772488943c7eb2bb3ea6b4367f76ae643bf9`, upload cert ED:D1:...:52:F7.
+- Play edit `18426167964708741865`, notes "Small fixes and improvements.". Read back: production = 20 only, completed. Previous: 1.0.15 (19, enjoy1227). Rollback: ship 21 from a revert of #59.
+- Contents (row 24 feedback coverage, owner approved 2026-12-27): `feedback/ReasonsSink` sends every Enjoying answer also to kreativekoala.llc/api/feedback with text removed (answer, placement, prompt id, fixed reason ids, last action, error code, device tags); the email step is unchanged. No UI change, no new text. No server change.
+- Privacy: kreative-koala-legal #367, live (also corrects the old item that said text was sent from 1.0.7).
+
 
 ## 2026-12-26 Android 1.0.14 (18): production completed 100% (save-failed message)
 - Source: origin/main `60b47cd` (squash of PR #55; worktree detached at that commit, clean), built with build-slot (kit isolation), clean `:app:bundleRelease`, no minify (as before). AAB sha256 `c8347eceae04f33a4f402ba4aa395cdf93a9eaf78ff8f6151c7b7a9dc1fc06bf`, jar verified (upload key). Unit tests (`:app:testDebugUnitTest`) passed on the PR tree, identical to main.
