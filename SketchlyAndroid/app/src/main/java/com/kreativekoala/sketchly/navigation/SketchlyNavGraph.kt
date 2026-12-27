@@ -3,6 +3,8 @@ package com.kreativekoala.sketchly.navigation
 import android.app.Activity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -35,7 +37,15 @@ object DrawingFlow {
 }
 
 @Composable
-fun SketchlyNavGraph(navController: NavHostController = rememberNavController()) {
+fun SketchlyNavGraph(navController: NavHostController = rememberNavController(), openCanvasOnStart: Boolean = false) {
+    // Opened from the daily sketch notice: straight to a new drawing (once; not again after a rotation).
+    var canvasOpened by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    LaunchedEffect(openCanvasOnStart) {
+        if (openCanvasOnStart && !canvasOpened) {
+            canvasOpened = true
+            navController.navigate(Screen.Canvas.createRoute())
+        }
+    }
     androidx.compose.runtime.DisposableEffect(navController) {
         val listener = androidx.navigation.NavController.OnDestinationChangedListener { _, destination, _ ->
             DrawingFlow.active = destination.route == Screen.Canvas.route

@@ -18,6 +18,8 @@ class SketchlyApplication : Application() {
         ExperimentManager.init(this)
         PaywallManager.hostReportsPurchaseResult = true
         billing.start()
+        // Daily sketch idea: re-arm the alarm if it is on (idempotent, no-op when off).
+        com.kreativekoala.sketchly.notify.DailySketch.schedule(this)
         com.kreativekoala.whatsnew.WhatsNew.init(this)
         // "Enjoying Sketchly?" (RatingKit-Android :enjoy): EmailSink, nothing is sent unless the person emails it. See EnjoyPrompt.
         // Play review card after feedback on drawings (ReviewAsk). Never gated by the Enjoying question.
