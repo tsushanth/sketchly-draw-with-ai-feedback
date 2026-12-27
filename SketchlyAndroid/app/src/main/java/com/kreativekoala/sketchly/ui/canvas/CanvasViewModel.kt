@@ -110,9 +110,11 @@ class CanvasViewModel @Inject constructor(
      * an existing drawing — Room's REPLACE conflict strategy makes
      * dao.insert() with a matching id act as an update — or inserts a new
      * row for a brand-new drawing. Returns the row's id so the caller can
-     * navigate straight to the AI feedback screen.
+     * navigate straight to the AI feedback screen. If the save throws,
+     * [onFailed] runs instead (the screen tells the user) and the drawing
+     * stays on the canvas.
      */
-    fun saveDrawing(widthPx: Int, heightPx: Int, onSaved: (Long) -> Unit) {
+    fun saveDrawing(widthPx: Int, heightPx: Int, onFailed: () -> Unit = {}, onSaved: (Long) -> Unit) {
         viewModelScope.launch {
             val savedId = try {
                 val bitmap = renderBitmap(widthPx, heightPx)
@@ -140,6 +142,7 @@ class CanvasViewModel @Inject constructor(
                 // A save that throws (disk full, database error) used to crash the app; count it, keep the drawing on the canvas.
                 com.kreativekoala.sketchly.feedback.FeatureEvents.stepFailure(com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.DRAWING_SAVE_FAIL, e)
                 if (e is kotlinx.coroutines.CancellationException) throw e
+                onFailed()
                 return@launch
             }
             onSaved(savedId)
