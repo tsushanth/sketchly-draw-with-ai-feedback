@@ -142,7 +142,13 @@ class BillingManager @Inject constructor(
             ))
             .build()
         val launch = client.launchBillingFlow(activity, flow)
-        if (launch.responseCode != BillingClient.BillingResponseCode.OK) com.kreativekoala.sketchly.feedback.FeatureEvents.step(com.kreativekoala.sketchly.feedback.FeatureEvents.purchaseStep(launch.responseCode))
+        if (launch.responseCode != BillingClient.BillingResponseCode.OK) {
+            com.kreativekoala.sketchly.feedback.FeatureEvents.step(com.kreativekoala.sketchly.feedback.FeatureEvents.purchaseStep(launch.responseCode))
+            // No purchase sheet opened: say so instead of leaving the Buy tap unanswered.
+            pendingTap = null
+            _message.value = PURCHASE_COULDNT_START
+            _attemptsEnded.value++
+        }
     }
 
     override fun onPurchasesUpdated(result: BillingResult, purchases: MutableList<Purchase>?) {
@@ -154,8 +160,10 @@ class BillingManager @Inject constructor(
             BillingClient.BillingResponseCode.OK -> {
                 val list = purchases.orEmpty()
                 handlePurchases(list, fromQuery = false)
-                if (list.any { it.purchaseState == Purchase.PurchaseState.PENDING }) PurchaseOutcome.Pending
-                else PurchaseOutcome.Success
+                if (list.any { it.purchaseState == Purchase.PurchaseState.PENDING }) {
+                    _message.value = PURCHASE_PENDING
+                    PurchaseOutcome.Pending
+                } else PurchaseOutcome.Success
             }
             BillingClient.BillingResponseCode.USER_CANCELED -> PurchaseOutcome.Cancelled
             BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> {
@@ -225,3 +233,8 @@ class BillingManager @Inject constructor(
         const val KEY_PREMIUM = "is_premium"
     }
 }
+
+/** Shown when Play's purchase sheet could not open (launchBillingFlow returned an error). */
+internal const val PURCHASE_COULDNT_START = "Couldn't open Google Play's purchase screen. Check your connection and try again."
+/** Shown when Play accepted the order but the payment is still pending. */
+internal const val PURCHASE_PENDING = "Your payment is pending. Premium turns on as soon as Google Play confirms it."

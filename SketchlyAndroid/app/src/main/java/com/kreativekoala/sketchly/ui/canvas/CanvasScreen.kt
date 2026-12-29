@@ -65,6 +65,12 @@ fun CanvasScreen(
     // users. PaywallScreen.kt is left in place, unused, for when billing is reintroduced.
     var canvasSize by remember { mutableStateOf(Offset.Zero) }
     val context = androidx.compose.ui.platform.LocalContext.current
+    fun toast(res: Int?) { res?.let { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_LONG).show() } }
+    val hasStrokes = viewModel.paths.value.isNotEmpty()
+    val hasBackground = viewModel.backgroundBitmap.value != null
+    androidx.compose.runtime.LaunchedEffect(viewModel.openFailed.value) {
+        if (viewModel.openFailed.value) toast(com.kreativekoala.sketchly.R.string.canvas_open_failed)
+    }
 
     Scaffold(
         topBar = {
@@ -76,13 +82,14 @@ fun CanvasScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { viewModel.undo() }) {
+                    // Greyed on a blank canvas; on a reopened drawing a tap explains that saved strokes are fixed.
+                    IconButton(onClick = { toast(viewModel.undo()) }, enabled = hasStrokes || hasBackground) {
                         Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Undo")
                     }
-                    IconButton(onClick = { viewModel.redo() }) {
+                    IconButton(onClick = { viewModel.redo() }, enabled = viewModel.canRedo.value) {
                         Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = "Redo")
                     }
-                    IconButton(onClick = { viewModel.clear() }) {
+                    IconButton(onClick = { toast(viewModel.clear()) }, enabled = hasStrokes || hasBackground) {
                         Icon(Icons.Filled.Delete, contentDescription = "Clear")
                     }
                 }
@@ -133,13 +140,15 @@ fun CanvasScreen(
             BottomToolbar(
                 modifier = Modifier.align(Alignment.BottomCenter),
                 onColorSelected = { viewModel.currentColor.value = it },
+                saving = viewModel.isSaving.value,
                 onAiFeedback = {
                     viewModel.saveDrawing(
                         canvasSize.x.toInt(),
                         canvasSize.y.toInt(),
                         onFailed = {
                             android.widget.Toast.makeText(context, com.kreativekoala.sketchly.R.string.drawing_save_failed, android.widget.Toast.LENGTH_SHORT).show()
-                        }
+                        },
+                        onBlocked = { toast(it) }
                     ) { id -> onRequestAiFeedback(id) }
                 }
             )
@@ -151,6 +160,7 @@ fun CanvasScreen(
 private fun BottomToolbar(
     modifier: Modifier = Modifier,
     onColorSelected: (Color) -> Unit,
+    saving: Boolean = false,
     onAiFeedback: () -> Unit
 ) {
     Row(
@@ -173,8 +183,12 @@ private fun BottomToolbar(
             }
         }
 
-        IconButton(onClick = onAiFeedback) {
-            Icon(Icons.Filled.AutoAwesome, contentDescription = "Get feedback")
+        if (saving) {
+            androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(24.dp))
+        } else {
+            IconButton(onClick = onAiFeedback) {
+                Icon(Icons.Filled.AutoAwesome, contentDescription = "Get feedback")
+            }
         }
     }
 }

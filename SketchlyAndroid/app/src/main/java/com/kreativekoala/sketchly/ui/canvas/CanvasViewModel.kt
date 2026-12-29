@@ -52,6 +52,15 @@ class CanvasViewModel @Inject constructor(
     private var editingDrawingId: Long? = null
     val backgroundBitmap = mutableStateOf<Bitmap?>(null)
 
+    /** A save for feedback is running: the button shows progress and a second tap is ignored. */
+    val isSaving = mutableStateOf(false)
+
+    /** The drawing to continue could not be opened (missing row or image); the screen says so once. */
+    val openFailed = mutableStateOf(false)
+
+    /** Can undo or redo do anything? (Greyed otherwise.) */
+    val canRedo = mutableStateOf(false)
+
     init {
         val id: Long = savedStateHandle["drawingId"] ?: -1L
         if (id >= 0L) loadExistingDrawing(id)
@@ -59,9 +68,14 @@ class CanvasViewModel @Inject constructor(
 
     private fun loadExistingDrawing(id: Long) {
         viewModelScope.launch {
-            val session = dao.getById(id) ?: run { com.kreativekoala.sketchly.feedback.FeatureEvents.step(com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.GALLERY_DRAWING_OPEN_FAIL); return@launch }
+            val session = dao.getById(id) ?: run {
+                com.kreativekoala.sketchly.feedback.FeatureEvents.step(com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.GALLERY_DRAWING_OPEN_FAIL)
+                openFailed.value = true
+                return@launch
+            }
             editingDrawingId = id
             backgroundBitmap.value = BitmapFactory.decodeFile(session.canvasImagePath)
+            if (backgroundBitmap.value == null) openFailed.value = true
             com.kreativekoala.sketchly.feedback.FeatureEvents.step(if (backgroundBitmap.value != null) com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.GALLERY_DRAWING_OPENED else com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.GALLERY_DRAWING_OPEN_FAIL)
         }
     }
@@ -76,6 +90,7 @@ class CanvasViewModel @Inject constructor(
         val newPath = DrawPath(listOf(point), currentColor.value, currentStrokeWidth.value)
         paths.value = paths.value + newPath
         redoStack.clear()
+        canRedo.value = false
     }
 
     fun appendToCurrentPath(point: Offset) {
@@ -86,21 +101,29 @@ class CanvasViewModel @Inject constructor(
         paths.value = current.dropLast(1) + updated
     }
 
-    fun undo() {
+    /** Returns a message to show when there is nothing it can undo (only the saved drawing's strokes), else null. */
+    fun undo(): Int? {
         val current = paths.value
-        if (current.isEmpty()) return
+        if (current.isEmpty()) return canvasNoOpMessage(hasStrokes = false, hasBackground = backgroundBitmap.value != null)
         redoStack.add(current.last())
         paths.value = current.dropLast(1)
+        canRedo.value = true
+        return null
     }
 
     fun redo() {
         val last = redoStack.removeLastOrNull() ?: return
         paths.value = paths.value + last
+        canRedo.value = redoStack.isNotEmpty()
     }
 
-    fun clear() {
+    /** Returns a message when only the saved drawing is left (Clear removes new strokes only), else null. */
+    fun clear(): Int? {
+        if (paths.value.isEmpty()) return canvasNoOpMessage(hasStrokes = false, hasBackground = backgroundBitmap.value != null)
         paths.value = emptyList()
         redoStack.clear()
+        canRedo.value = false
+        return null
     }
 
     /**
@@ -114,7 +137,13 @@ class CanvasViewModel @Inject constructor(
      * [onFailed] runs instead (the screen tells the user) and the drawing
      * stays on the canvas.
      */
-    fun saveDrawing(widthPx: Int, heightPx: Int, onFailed: () -> Unit = {}, onSaved: (Long) -> Unit) {
+    fun saveDrawing(widthPx: Int, heightPx: Int, onFailed: () -> Unit = {}, onBlocked: (Int) -> Unit = {}, onSaved: (Long) -> Unit) {
+        if (isSaving.value) return
+        // An empty canvas used to be saved and "analyzed", using up a free feedback on a blank page.
+        feedbackBlockedMessage(hasStrokes = paths.value.any { it.points.size >= 2 }, hasBackground = backgroundBitmap.value != null)?.let {
+            onBlocked(it); return
+        }
+        isSaving.value = true
         viewModelScope.launch {
             val savedId = try {
                 val bitmap = renderBitmap(widthPx, heightPx)
@@ -141,10 +170,12 @@ class CanvasViewModel @Inject constructor(
             } catch (e: Exception) {
                 // A save that throws (disk full, database error) used to crash the app; count it, keep the drawing on the canvas.
                 com.kreativekoala.sketchly.feedback.FeatureEvents.stepFailure(com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.DRAWING_SAVE_FAIL, e)
+                isSaving.value = false
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 onFailed()
                 return@launch
             }
+            isSaving.value = false
             onSaved(savedId)
         }
     }
@@ -183,3 +214,11 @@ class CanvasViewModel @Inject constructor(
         return bitmap
     }
 }
+
+/** Undo/Clear with no new strokes: on a reopened drawing say the saved strokes are fixed; on a blank canvas they are greyed (null). */
+internal fun canvasNoOpMessage(hasStrokes: Boolean, hasBackground: Boolean): Int? =
+    if (!hasStrokes && hasBackground) com.kreativekoala.sketchly.R.string.canvas_saved_strokes_locked else null
+
+/** Feedback on a canvas with nothing drawn: a message instead of a blank save; null when there is something to analyze. */
+internal fun feedbackBlockedMessage(hasStrokes: Boolean, hasBackground: Boolean): Int? =
+    if (!hasStrokes && !hasBackground) com.kreativekoala.sketchly.R.string.canvas_draw_first else null

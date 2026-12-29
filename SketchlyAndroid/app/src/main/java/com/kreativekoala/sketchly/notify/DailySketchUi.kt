@@ -49,7 +49,11 @@ fun DailySketchOfferCard(modifier: Modifier = Modifier) {
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         NotifEvents.permission(granted, NotifEvents.SOURCE_OFFER)
-        if (granted) enable() else { DailySketch.markOfferAnswered(context); visible = false }
+        if (granted) enable() else {
+            DailySketch.markOfferAnswered(context); visible = false
+            // "Remind me" with notifications refused (or blocked for good, so no dialog showed): say why nothing was set up.
+            android.widget.Toast.makeText(context, R.string.notif_permission_denied, android.widget.Toast.LENGTH_LONG).show()
+        }
     }
 
     if (!visible) return
@@ -84,7 +88,9 @@ private fun openSystemNotificationSettings(c: Context) {
                 .putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         )
-    } catch (_: Throwable) {}
+    } catch (_: Throwable) {
+        android.widget.Toast.makeText(c, R.string.tap_no_settings, android.widget.Toast.LENGTH_LONG).show()
+    }
 }
 
 /** Switch state + the permission launcher, kept outside the dropdown so a result is not lost if the menu closes. */
@@ -107,6 +113,9 @@ fun rememberDailySketchSettings(): DailySketchSettingsState {
         if (granted) {
             DailySketch.markOfferAnswered(context)
             DailySketch.setEnabled(context, true); enabled.value = true
+        } else {
+            // The switch stays off: say why (after "don't ask again" no dialog appears at all).
+            android.widget.Toast.makeText(context, R.string.notif_permission_denied, android.widget.Toast.LENGTH_LONG).show()
         }
     }
     return remember {
