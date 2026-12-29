@@ -155,7 +155,9 @@ private fun GalleryOverflowMenu() {
                 text = { Text("Send feedback") },
                 onClick = {
                     open = false
-                    com.kreativekoala.sketchly.feedback.ExitFeedback.onSettingsFeedback(context)
+                    if (!com.kreativekoala.sketchly.feedback.ExitFeedback.onSettingsFeedback(context)) {
+                        android.widget.Toast.makeText(context, com.kreativekoala.sketchly.R.string.feedback_unavailable, android.widget.Toast.LENGTH_LONG).show()
+                    }
                 }
             )
             androidx.compose.material3.DropdownMenuItem(

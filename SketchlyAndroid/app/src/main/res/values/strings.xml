@@ -2,4 +2,11 @@
     <string name="app_name">Sketchly</string>
     <!-- Toast when saving a drawing fails (disk full, database error); the drawing stays on the canvas. -->
     <string name="drawing_save_failed">Couldn\'t save your drawing. Please try again.</string>
+    <!-- Unresponsive-tap audit 2026-12-29: taps that used to do nothing now say why. -->
+    <string name="canvas_draw_first">Draw something first, then tap for feedback.</string>
+    <string name="canvas_saved_strokes_locked">Strokes from the saved drawing can\'t be undone or cleared. Start a new drawing with + to begin fresh.</string>
+    <string name="canvas_open_failed">Couldn\'t open this drawing. You can draw on a blank canvas, or go back and pick another.</string>
+    <string name="notif_permission_denied">Notifications are off for Sketchly. Turn them on in your phone\'s Settings, then try again.</string>
+    <string name="tap_no_settings">Couldn\'t open Settings. Open Settings &gt; Apps &gt; Sketchly &gt; Notifications yourself.</string>
+    <string name="feedback_unavailable">The feedback form isn\'t available right now. Please try again later.</string>
 </resources>
