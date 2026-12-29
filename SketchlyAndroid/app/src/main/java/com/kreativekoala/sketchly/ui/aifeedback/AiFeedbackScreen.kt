@@ -62,6 +62,8 @@ fun AiFeedbackScreen(
             com.kreativekoala.sketchly.feedback.FeatureEvents.step(com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.AI_FEEDBACK_SHOWN)
             EnjoyPrompt.recordFeedbackShown(context)
             com.kreativekoala.sketchly.ReviewAsk.recordSuccess(context)
+            // Feedback on a finished drawing is the calm moment for Play's update dialog (shown, if at all, back on the gallery).
+            com.kreativekoala.update.InAppUpdate.noteCalmMoment()
         }
         kotlinx.coroutines.delay(EnjoyPrompt.FEEDBACK_READ_DELAY_MS)
         if (viewModel.uiState.value is AiFeedbackUiState.Loaded) {
