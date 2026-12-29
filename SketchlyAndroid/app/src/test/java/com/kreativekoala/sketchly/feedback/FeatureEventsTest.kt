@@ -61,7 +61,9 @@ class FeatureEventsTest {
     @Test fun stepListIsComplete() {
         assertEquals(setOf("drawing_started", "drawing_saved", "ai_feedback_shown", "feedback_limit", "gallery_opened", "paywall_opened",
             "drawing_save_fail", "gallery_drawing_opened", "gallery_drawing_open_fail", "ai_feedback_fail", "ai_feedback_fail_missing",
-            "purchase_ok", "purchase_pending", "purchase_cancelled", "purchase_owned", "purchase_fail_network", "purchase_fail_other"), all)
+            "purchase_ok", "purchase_pending", "purchase_cancelled", "purchase_owned", "purchase_fail_network", "purchase_fail_other",
+            "update_prompt_shown", "update_accepted", "update_dismissed", "update_installed", "fallback_store_opened",
+            "whats_new_shown", "whats_new_dismissed"), all)
     }
 
     @Test fun saveAndFeedbackFailuresAreCountedButCancellationIsNot() {

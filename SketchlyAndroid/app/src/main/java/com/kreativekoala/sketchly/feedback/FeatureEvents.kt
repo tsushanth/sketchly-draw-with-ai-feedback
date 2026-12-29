@@ -63,9 +63,15 @@ object FeatureEvents {
         /** Any other billing error (developer error, item unavailable, error, feature not supported). */
         const val PURCHASE_FAIL_OTHER = "purchase_fail_other"
 
+        /** In-app update events (RatingKit-Android :update), names only: Play's update dialog or the update card shown/answered,
+         *  an update installed, the Play Store page opened instead, the What's new card shown/dismissed. */
+        val UPDATE: Set<String> = setOf(
+            "update_prompt_shown", "update_accepted", "update_dismissed", "update_installed", "fallback_store_opened",
+            "whats_new_shown", "whats_new_dismissed",
+        )
         val ALL = setOf(DRAWING_STARTED, DRAWING_SAVED, AI_FEEDBACK_SHOWN, FEEDBACK_LIMIT, GALLERY_OPENED, PAYWALL_OPENED,
             DRAWING_SAVE_FAIL, GALLERY_DRAWING_OPENED, GALLERY_DRAWING_OPEN_FAIL, AI_FEEDBACK_FAIL, AI_FEEDBACK_FAIL_MISSING,
-            PURCHASE_OK, PURCHASE_PENDING, PURCHASE_CANCELLED, PURCHASE_OWNED, PURCHASE_FAIL_NETWORK, PURCHASE_FAIL_OTHER)
+            PURCHASE_OK, PURCHASE_PENDING, PURCHASE_CANCELLED, PURCHASE_OWNED, PURCHASE_FAIL_NETWORK, PURCHASE_FAIL_OTHER) + UPDATE
     }
 
     /** The step for a Play Billing response code (BillingClient.BillingResponseCode values). [purchased]: an item came back PURCHASED. */

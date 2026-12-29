@@ -20,7 +20,15 @@ class SketchlyApplication : Application() {
         billing.start()
         // Daily sketch idea: re-arm the alarm if it is on (idempotent, no-op when off).
         com.kreativekoala.sketchly.notify.DailySketch.schedule(this)
-        com.kreativekoala.whatsnew.WhatsNew.init(this)
+        // WhatsNew's card plus Play's in-app update prompt at a calm moment (RatingKit-Android :update; flag
+        // kreativekoala.llc/app-flags/<applicationId>.json, missing = off). InAppUpdate starts WhatsNew itself.
+        // Events as id-free daily feature counters (FeatureEvents.Steps.UPDATE; names only).
+        com.kreativekoala.update.InAppUpdate.init(
+            this,
+            com.kreativekoala.update.InAppUpdate.Config(
+                analytics = { name, _ -> com.kreativekoala.sketchly.feedback.FeatureEvents.step(name) },
+            ),
+        )
         // "Enjoying Sketchly?" (RatingKit-Android :enjoy): answers and No reasons (never typed text) to /api/feedback, the email step as before (feedback/ReasonsSink.kt).
         // Play review card after feedback on drawings (ReviewAsk). Never gated by the Enjoying question.
         // Review card and "Enjoying?" events as id-free daily counters (app_lifecycle.prompt_counters, family pulse).

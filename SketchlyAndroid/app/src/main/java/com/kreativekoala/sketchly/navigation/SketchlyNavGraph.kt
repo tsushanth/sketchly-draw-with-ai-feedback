@@ -16,7 +16,7 @@ import com.kreativekoala.sketchly.ui.aifeedback.AiFeedbackScreen
 import com.kreativekoala.sketchly.ui.canvas.CanvasScreen
 import com.kreativekoala.sketchly.ui.gallery.GalleryScreen
 import com.kreativekoala.sketchly.ui.paywall.PaywallScreen
-import com.kreativekoala.whatsnew.WhatsNew
+import com.kreativekoala.update.InAppUpdate
 import kotlinx.coroutines.delay
 
 /**
@@ -58,7 +58,8 @@ fun SketchlyNavGraph(navController: NavHostController = rememberNavController(),
             val activity = LocalContext.current as? Activity
             LaunchedEffect(Unit) {
                 delay(1500)
-                activity?.let { WhatsNew.maybeShow(it) }
+                // Play's update dialog after feedback on a drawing, otherwise WhatsNew's card (RatingKit-Android :update shows it).
+                (activity as? androidx.activity.ComponentActivity)?.let { InAppUpdate.onHomeResumed(it) }
                 // "Enjoying Sketchly?" on the gallery, after the WhatsNew moment (never both in one session).
                 delay(com.kreativekoala.sketchly.EnjoyPrompt.SHOW_DELAY_MS)
                 // The review card gets its turn first: someone who leaves the feedback screen before its read delay comes back
