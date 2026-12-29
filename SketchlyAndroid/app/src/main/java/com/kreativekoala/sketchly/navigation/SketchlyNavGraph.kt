@@ -67,6 +67,8 @@ fun SketchlyNavGraph(navController: NavHostController = rememberNavController(),
                 com.kreativekoala.sketchly.ReviewAsk.askIfDue(activity)
                 activity?.let { com.kreativekoala.sketchly.EnjoyPrompt.maybeShow(it, com.kreativekoala.sketchly.EnjoyPrompt.PLACEMENT_GALLERY) }
             }
+            // Leaving home cancels this visit's pending WhatsNew card / Play prompt, so neither lands on the next screen.
+            androidx.compose.runtime.DisposableEffect(Unit) { onDispose { com.kreativekoala.update.InAppUpdate.onHomeLeft() } }
             GalleryScreen(
                 onNewDrawing = { navController.navigate(Screen.Canvas.createRoute()) },
                 onOpenPaywall = { navController.navigate(Screen.Paywall.createRoute("gallery")) },
