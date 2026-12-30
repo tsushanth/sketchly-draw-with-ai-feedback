@@ -60,6 +60,8 @@ fun SketchlyNavGraph(navController: NavHostController = rememberNavController(),
                 delay(1500)
                 // Play's update dialog after feedback on a drawing, otherwise WhatsNew's card (RatingKit-Android :update shows it).
                 (activity as? androidx.activity.ComponentActivity)?.let { InAppUpdate.onHomeResumed(it) }
+                // Fix notice card, after the other prompts; never in a session where one of them showed (the kit enforces it).
+                activity?.let { com.kreativekoala.notices.Notices.maybeShow(it) }
                 // "Enjoying Sketchly?" on the gallery, after the WhatsNew moment (never both in one session).
                 delay(com.kreativekoala.sketchly.EnjoyPrompt.SHOW_DELAY_MS)
                 // The review card gets its turn first: someone who leaves the feedback screen before its read delay comes back

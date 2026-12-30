@@ -75,6 +75,7 @@ dependencies {
     implementation(project(":whatsnew"))
     implementation(project(":update"))
     implementation(project(":enjoy"))
+    implementation(project(":notices")) // fix notices: "we're fixing a problem you ran into" card (off until the Worker serves notices)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

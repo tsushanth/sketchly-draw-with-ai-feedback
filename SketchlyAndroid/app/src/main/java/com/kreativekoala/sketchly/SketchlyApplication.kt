@@ -39,5 +39,11 @@ class SketchlyApplication : Application() {
         com.kreativekoala.sketchly.feedback.FeatureEvents.init(this)
         ReviewAsk.init(this)
         com.kreativekoala.enjoy.Enjoy.init(this, com.kreativekoala.enjoy.Enjoy.Config(appName = EnjoyPrompt.APP_NAME, sink = com.kreativekoala.sketchly.feedback.ReasonsSink(EnjoyPrompt.SUPPORT_EMAIL), replyEmail = "support@kreativekoala.llc"))
+        // Fix notices (RatingKit-Android :notices): "we're fixing a problem you ran into" / "it's fixed", from the fix harness via the
+        // failure-reporter Worker. Inert until the Worker serves notices. No ids: this app has no lifecycle install id and no user_ref.
+        com.kreativekoala.notices.Notices.init(this, com.kreativekoala.notices.Notices.Config(
+            appId = "sketchly",
+            analytics = { name, _ -> com.kreativekoala.sketchly.feedback.FeatureEvents.step(name) },
+        ))
     }
 }
