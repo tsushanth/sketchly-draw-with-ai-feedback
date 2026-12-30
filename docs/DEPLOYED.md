@@ -2,6 +2,11 @@
 
 Newest first.
 
+## 2026-12-29 Android 1.0.17 (21): production completed 100% (unresponsive-tap fixes)
+- Source: origin/main `50f991a` (squash of bump PR #64 on top of #62 (plus #63 in-app updates)); built in a detached worktree at that commit (tree identical), build-slot (kit isolation), `:app:bundleRelease :app:assembleRelease` with exitFeedbackKey, R8/minify unchanged. Unit tests ran on the audit PR (53/53), not re-run for the version-only bump. AAB sha256 `b5758950c081cbe3fe058dc31e5f11a3320fc17fdf4e0e4d6ae6219801251c3c`, upload cert ED:D1:37:83:...:52:F7.
+- Play edit `03541044879742049729`, notes "Every button now responds, with a clear message when something can't be done.". Read back: production = 21 only, completed. Previous: 1.0.16 (20). Rollback: fix forward as 22.
+- S22 release-config smoke (upload-key universal APK, uninstalled after): cold start, no crash; blank canvas > Get feedback showed "Draw something first, then tap for feedback."; with notifications denied, Daily sketch idea showed "Notifications are off for Sketchly. Turn them on in your phone's Se..." and the switch stayed off.
+
 ## 2026-12-27 Android 1.0.16 (20): production completed 100% (Enjoying? No reasons to the server)
 - Source: origin/main `f63cf56` (squash of PR #59; worktree detached at main, tree identical), built after RatingKit be20d12 (Yes wait 3 days), build-slot (kit isolation), `:app:testDebugUnitTest :app:bundleRelease --no-build-cache`, no minify: 49 tests, 0 failures. AAB sha256 `6a15045d24bbd4a60351566f5ccb772488943c7eb2bb3ea6b4367f76ae643bf9`, upload cert ED:D1:...:52:F7.
 - Play edit `18426167964708741865`, notes "Small fixes and improvements.". Read back: production = 20 only, completed. Previous: 1.0.15 (19, enjoy1227). Rollback: ship 21 from a revert of #59.
