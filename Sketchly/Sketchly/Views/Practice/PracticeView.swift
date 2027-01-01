@@ -21,6 +21,7 @@ struct PracticeView: View {
     @State private var showEmptyCanvasAlert = false
     @State private var drawing = PKDrawing()
     @State private var lastPracticeRecordedAt: Date?
+    @State private var isLessonBriefExpanded = true
 
     var body: some View {
         NavigationStack {
@@ -38,6 +39,13 @@ struct PracticeView: View {
 
                 // Bottom toolbar
                 bottomToolbar
+            }
+            .overlay(alignment: .top) {
+                if let lesson = associatedLesson {
+                    lessonBriefCard(for: lesson)
+                        .padding(.horizontal, 12)
+                        .padding(.top, 8)
+                }
             }
             .navigationTitle(associatedLesson?.title ?? "Practice Canvas")
             .navigationBarTitleDisplayMode(.inline)
@@ -94,6 +102,59 @@ struct PracticeView: View {
         }
         .onAppear {
             AnalyticsService.shared.logScreenView(screenName: "Practice", screenClass: "PracticeView")
+        }
+    }
+
+    // MARK: - Lesson Brief
+    @ViewBuilder
+    private func lessonBriefCard(for lesson: LessonModel) -> some View {
+        if isLessonBriefExpanded {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text("Lesson Brief")
+                        .font(.subheadline)
+                        .fontWeight(.semibold)
+                    Spacer()
+                    Button(action: {
+                        withAnimation { isLessonBriefExpanded = false }
+                    }) {
+                        Image(systemName: "chevron.up.circle.fill")
+                            .foregroundColor(.secondary)
+                    }
+                    .accessibilityLabel("Collapse lesson brief")
+                }
+
+                if !lesson.lessonDescription.isEmpty {
+                    Text(lesson.lessonDescription)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .lineLimit(3)
+                }
+
+                ForEach(lesson.exerciseSteps) { step in
+                    Text("\(step.number). \(step.title)")
+                        .font(.caption)
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: 360, alignment: .leading)
+            .background(.regularMaterial)
+            .cornerRadius(12)
+            .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
+        } else {
+            Button(action: {
+                withAnimation { isLessonBriefExpanded = true }
+            }) {
+                Label("Lesson Brief", systemImage: "list.bullet.rectangle")
+                    .font(.caption)
+                    .fontWeight(.semibold)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(.regularMaterial)
+                    .clipShape(Capsule())
+            }
+            .foregroundColor(.primary)
+            .accessibilityLabel("Expand lesson brief")
         }
     }
 

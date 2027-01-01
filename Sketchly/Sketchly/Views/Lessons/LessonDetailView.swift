@@ -232,9 +232,9 @@ struct LessonDetailView: View {
                 .padding(.horizontal)
 
             VStack(spacing: 8) {
-                exerciseRow(number: 1, title: "Warm-up sketch", duration: "5 min", isCompleted: false)
-                exerciseRow(number: 2, title: "Follow along with instructor", duration: "\(max(5, lesson.duration - 10)) min", isCompleted: false)
-                exerciseRow(number: 3, title: "Independent practice", duration: "5 min", isCompleted: false)
+                ForEach(lesson.exerciseSteps) { step in
+                    exerciseRow(number: step.number, title: step.title, duration: "\(step.minutes) min", isCompleted: false)
+                }
             }
             .padding(.horizontal)
         }

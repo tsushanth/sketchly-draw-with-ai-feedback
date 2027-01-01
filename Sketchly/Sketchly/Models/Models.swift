@@ -37,6 +37,15 @@ final class LessonModel: Identifiable {
         set { difficulty = newValue.rawValue }
     }
 
+    /// Exercise steps shared by the lesson detail sheet and the practice canvas.
+    var exerciseSteps: [LessonExerciseStep] {
+        [
+            LessonExerciseStep(number: 1, title: "Warm-up sketch", minutes: 5),
+            LessonExerciseStep(number: 2, title: "Follow along with instructor", minutes: max(5, duration - 10)),
+            LessonExerciseStep(number: 3, title: "Independent practice", minutes: 5)
+        ]
+    }
+
     init(
         title: String,
         category: LessonCategory,
@@ -64,6 +73,14 @@ final class LessonModel: Identifiable {
         self.orderIndex = orderIndex
         self.createdAt = Date()
     }
+}
+
+struct LessonExerciseStep: Identifiable {
+    let number: Int
+    let title: String
+    let minutes: Int
+
+    var id: Int { number }
 }
 
 @Model
