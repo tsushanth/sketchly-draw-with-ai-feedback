@@ -9,6 +9,7 @@ import SwiftData
 struct DiscoverView: View {
     @Environment(PremiumManager.self) private var premiumManager
     @Query private var lessons: [LessonModel]
+    @Query private var progressRecords: [UserProgressModel]
     @State private var viewModel = DiscoverViewModel()
     @State private var showPaywall = false
     @State private var selectedLesson: LessonModel?
@@ -18,6 +19,9 @@ struct DiscoverView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
+                    // Streak / progress shortcut
+                    streakCard
+
                     // Search bar
                     searchBar
 
@@ -80,6 +84,52 @@ struct DiscoverView: View {
         .onChange(of: viewModel.searchText) { _, _ in
             viewModel.loadContent(from: lessons)
         }
+    }
+
+    // MARK: - Streak Card
+    private var streakCard: some View {
+        let streak = progressRecords.first?.currentStreak ?? 0
+        let drawingSeconds = progressRecords.first?.totalDrawingTime ?? 0
+        let minutes = drawingSeconds / 60
+        let timeText = minutes >= 60 ? "\(minutes / 60)h \(minutes % 60)m" : "\(minutes)m"
+
+        return NavigationLink {
+            UserProgressView()
+                .environment(premiumManager)
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "flame.fill")
+                    .font(.title2)
+                    .foregroundStyle(
+                        LinearGradient(colors: [.orange, .pink], startPoint: .top, endPoint: .bottom)
+                    )
+
+                VStack(alignment: .leading, spacing: 2) {
+                    if streak > 0 {
+                        Text("\(streak)-day streak")
+                            .font(.headline)
+                    } else {
+                        Text("Start a streak today")
+                            .font(.headline)
+                    }
+                    Text(streak > 0 ? "\(timeText) of drawing practice" : "Draw anything to get going")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                }
+
+                Spacer()
+
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundColor(.secondary)
+            }
+            .padding(12)
+            .background(Color(.secondarySystemBackground))
+            .cornerRadius(12)
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal)
+        .accessibilityHint("Opens your progress")
     }
 
     // MARK: - Search Bar
