@@ -17,16 +17,24 @@ import com.kreativekoala.enjoy.HttpSink
 class ReasonsSink(
     private val email: FeedbackSink,
     private val server: FeedbackSink = HttpSink(),
+    /**
+     * What the person just did ([Trail] via SessionTrail.snapshot()). This sink is not one the kit adds `ctx` to itself (only
+     * its own HttpSink is), so the server copy takes it from here when the kit did not already attach one.
+     */
+    private val trail: () -> Map<String, String> = { emptyMap() },
 ) : FeedbackSink {
-    constructor(supportEmail: String) : this(EmailSink(supportEmail), HttpSink())
+    constructor(supportEmail: String, trail: () -> Map<String, String> = { emptyMap() }) : this(EmailSink(supportEmail), HttpSink(), trail)
 
     override fun send(feedback: Feedback) {
-        try { server.send(serverCopy(feedback)) } catch (_: Throwable) { }
+        try { server.send(serverCopy(feedback, trail)) } catch (_: Throwable) { }
         try { email.send(feedback) } catch (_: Throwable) { }
     }
 
     companion object {
         /** What the server gets: the answer without any typed text. */
-        fun serverCopy(feedback: Feedback): Feedback = feedback.copy(text = null)
+        fun serverCopy(feedback: Feedback, trail: () -> Map<String, String> = { emptyMap() }): Feedback {
+            val ctx = feedback.context.ifEmpty { try { trail() } catch (_: Throwable) { emptyMap() } }
+            return feedback.copy(text = null, context = ctx)
+        }
     }
 }

@@ -38,7 +38,11 @@ class SketchlyApplication : Application() {
         // Feature use as id-free daily counters step.<name> (FeatureEvents.kt, owner Yes 2026-12-26).
         com.kreativekoala.sketchly.feedback.FeatureEvents.init(this)
         ReviewAsk.init(this)
-        com.kreativekoala.enjoy.Enjoy.init(this, com.kreativekoala.enjoy.Enjoy.Config(appName = EnjoyPrompt.APP_NAME, sink = com.kreativekoala.sketchly.feedback.ReasonsSink(EnjoyPrompt.SUPPORT_EMAIL), replyEmail = "support@kreativekoala.llc"))
+        com.kreativekoala.enjoy.Enjoy.init(this, com.kreativekoala.enjoy.Enjoy.Config(appName = EnjoyPrompt.APP_NAME, sink = com.kreativekoala.sketchly.feedback.ReasonsSink(EnjoyPrompt.SUPPORT_EMAIL) { com.kreativekoala.enjoy.SessionTrail.snapshot() }, replyEmail = "support@kreativekoala.llc"))
+        // What the person just did (save, AI feedback, reopening a drawing: outcome, short error code, wait) rides on every Yes / No,
+        // so a No without reasons still says what happened (feedback/Trail.kt). Ids, codes and timings only.
+        com.kreativekoala.enjoy.SessionTrail.init(this)
+        com.kreativekoala.enjoy.Enjoy.setContextProvider { com.kreativekoala.enjoy.SessionTrail.snapshot() }
         // Fix notices (RatingKit-Android :notices): "we're fixing a problem you ran into" / "it's fixed", from the fix harness via the
         // failure-reporter Worker. Inert until the Worker serves notices. No ids: this app has no lifecycle install id and no user_ref.
         com.kreativekoala.notices.Notices.init(this, com.kreativekoala.notices.Notices.Config(

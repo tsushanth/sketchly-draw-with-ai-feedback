@@ -9,6 +9,8 @@ import com.kreativekoala.sketchly.billing.FeedbackAllowance
 import com.kreativekoala.sketchly.data.AiFeedbackRepository
 import com.kreativekoala.sketchly.data.local.DrawingSessionDao
 import com.kreativekoala.sketchly.data.remote.AIDrawingFeedbackDto
+import com.kreativekoala.sketchly.feedback.Trail
+import android.os.SystemClock
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -58,7 +60,9 @@ class AiFeedbackViewModel @Inject constructor(
 
     fun requestFeedback() {
         viewModelScope.launch {
+            val startedAt = SystemClock.elapsedRealtime()
             if (!allowance.canAnalyze(drawingId)) {
+                Trail.cancelled(Trail.AI_FEEDBACK, SystemClock.elapsedRealtime() - startedAt, "limit_reached")
                 _uiState.value = AiFeedbackUiState.LimitReached
                 return@launch
             }
@@ -66,21 +70,26 @@ class AiFeedbackViewModel @Inject constructor(
             val session = dao.getById(drawingId)
             if (session == null) {
                 com.kreativekoala.sketchly.feedback.FeatureEvents.step(com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.AI_FEEDBACK_FAIL_MISSING)
+                Trail.failed(Trail.AI_FEEDBACK, SystemClock.elapsedRealtime() - startedAt, "drawing_not_found")
                 _uiState.value = AiFeedbackUiState.Error("Drawing not found.")
                 return@launch
             }
             val bitmap = BitmapFactory.decodeFile(session.canvasImagePath)
             if (bitmap == null) {
                 com.kreativekoala.sketchly.feedback.FeatureEvents.step(com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.AI_FEEDBACK_FAIL_MISSING)
+                Trail.failed(Trail.AI_FEEDBACK, SystemClock.elapsedRealtime() - startedAt, "image_unreadable")
                 _uiState.value = AiFeedbackUiState.Error("Could not load the drawing image.")
                 return@launch
             }
             try {
                 val feedback = repository.analyzeDrawing(bitmap)
                 allowance.recordUse(drawingId)
+                Trail.ok(Trail.AI_FEEDBACK, SystemClock.elapsedRealtime() - startedAt)
                 _uiState.value = AiFeedbackUiState.Loaded(feedback)
             } catch (e: Exception) {
                 com.kreativekoala.sketchly.feedback.FeatureEvents.stepFailure(com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.AI_FEEDBACK_FAIL, e)
+                if (e is kotlinx.coroutines.CancellationException) Trail.cancelled(Trail.AI_FEEDBACK, SystemClock.elapsedRealtime() - startedAt)
+                else Trail.failed(Trail.AI_FEEDBACK, SystemClock.elapsedRealtime() - startedAt, e)
                 _uiState.value = AiFeedbackUiState.Error(e.message ?: "Feedback failed.")
             }
         }

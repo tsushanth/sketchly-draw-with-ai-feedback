@@ -14,6 +14,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kreativekoala.sketchly.data.local.DrawingSessionDao
 import com.kreativekoala.sketchly.data.local.DrawingSessionEntity
+import com.kreativekoala.sketchly.feedback.Trail
+import android.os.SystemClock
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.launch
@@ -68,14 +70,18 @@ class CanvasViewModel @Inject constructor(
 
     private fun loadExistingDrawing(id: Long) {
         viewModelScope.launch {
+            val startedAt = SystemClock.elapsedRealtime()
             val session = dao.getById(id) ?: run {
                 com.kreativekoala.sketchly.feedback.FeatureEvents.step(com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.GALLERY_DRAWING_OPEN_FAIL)
+                Trail.failed(Trail.OPEN_DRAWING, SystemClock.elapsedRealtime() - startedAt, "drawing_not_found")
                 openFailed.value = true
                 return@launch
             }
             editingDrawingId = id
             backgroundBitmap.value = BitmapFactory.decodeFile(session.canvasImagePath)
             if (backgroundBitmap.value == null) openFailed.value = true
+            val waited = SystemClock.elapsedRealtime() - startedAt
+            if (backgroundBitmap.value != null) Trail.ok(Trail.OPEN_DRAWING, waited) else Trail.failed(Trail.OPEN_DRAWING, waited, "image_unreadable")
             com.kreativekoala.sketchly.feedback.FeatureEvents.step(if (backgroundBitmap.value != null) com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.GALLERY_DRAWING_OPENED else com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.GALLERY_DRAWING_OPEN_FAIL)
         }
     }
@@ -145,6 +151,7 @@ class CanvasViewModel @Inject constructor(
         }
         isSaving.value = true
         viewModelScope.launch {
+            val startedAt = SystemClock.elapsedRealtime()
             val savedId = try {
                 val bitmap = renderBitmap(widthPx, heightPx)
                 val existingId = editingDrawingId
@@ -166,12 +173,17 @@ class CanvasViewModel @Inject constructor(
                 // Drew today: no daily sketch notice for the rest of today.
                 com.kreativekoala.sketchly.notify.DailySketch.recordDrew(appContext)
                 com.kreativekoala.sketchly.feedback.FeatureEvents.step(com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.DRAWING_SAVED)
+                Trail.ok(Trail.SAVE_DRAWING, SystemClock.elapsedRealtime() - startedAt)
                 if (existingId != null) existingId else id
             } catch (e: Exception) {
                 // A save that throws (disk full, database error) used to crash the app; count it, keep the drawing on the canvas.
                 com.kreativekoala.sketchly.feedback.FeatureEvents.stepFailure(com.kreativekoala.sketchly.feedback.FeatureEvents.Steps.DRAWING_SAVE_FAIL, e)
                 isSaving.value = false
-                if (e is kotlinx.coroutines.CancellationException) throw e
+                if (e is kotlinx.coroutines.CancellationException) {
+                    Trail.cancelled(Trail.SAVE_DRAWING, SystemClock.elapsedRealtime() - startedAt)
+                    throw e
+                }
+                Trail.failed(Trail.SAVE_DRAWING, SystemClock.elapsedRealtime() - startedAt, e)
                 onFailed()
                 return@launch
             }
